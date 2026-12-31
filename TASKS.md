@@ -1,0 +1,257 @@
+# TapWise work orders
+
+Read AGENTS.md and CONTRACT.md before taking a task. All work orders start unassigned. Each Test line is the focused command, followed by the mandatory acceptance gate in AGENTS.md. Every task also owns its matching tests directory. Paths are relative to this project.
+
+## T01 Foundation and shared interfaces
+
+- Model: Terra
+- Needs: -
+- Owns: package.json package-lock.json src/contracts/ tools/ tests/support/
+- Stack: Node 22, browser ES modules, JSDoc, node:test, Playwright
+- Build: Create the shared record types, boundary validators, fixture builders and interfaces in CONTRACT.md. Provide synthetic clock, offline adapter, isolated screen host, static build, local server and portable browser runner. Pin required dev tooling and define npm test, npm run test:browser and npm run build. Include setup instructions in tools/ and a fixture host for loading optional feature registrations against the core without editing its entry point. Keep output paths isolated per run. Use the records and public entry points in CONTRACT.md as the source of truth. Provide one valid fixture per boundary and reject unsupported versions before passing data to feature code.
+- Pass: From a clean checkout the documented setup, build and runners work. Round-trip the example snapshot. Reject invalid IDs, unknown versions, non-integer money, invalid dates and denominator zero. A real browser loads a test module with external requests disabled.
+- Test: `node --test tests/T01/*.test.mjs`
+
+## T02 Five-card earn rules
+
+- Model: GLM
+- Needs: T01
+- Owns: src/catalog/
+- Stack: ES modules, versioned JSON, node:test
+- Build: Seed all five named US products from current issuer terms. Keep earn bands, caps, exclusions, program, transfer eligibility, network, bonus windows, source and effective dates in data. Include general spend, drugstore, grocery, restaurant, travel, gas, Costco and Marriott cases. Label uncertain terms for confirmation.
+- Pass: Every product resolves to a sourced base rule. Check drugstore, Costco warehouse versus pump, category cap crossing, Marriott property versus general spend, and Amex cycle counts. Unknown product prompts selection. Costco cashback cannot be treated as Citi transferable points.
+- Test: `node --test tests/T02/*.test.mjs`
+
+## T03 Local state and recovery
+
+- Model: Terra
+- Needs: T01
+- Owns: src/storage/
+- Stack: IndexedDB, browser ES modules, Playwright
+- Build: Implement the versioned repository with per-shopper isolation, revision checks and atomic writes. Support validated export, preview, restore, migration and erase. Exclude secrets and transient location information. Provide clear handling for quota and storage failures. Validate imports before opening a write transaction. In that transaction read and compare the revision, apply all changes and increment the revision once. On conflict abort and offer reload.
+- Pass: Prove persistence after reload, two-tab conflict safety, no cross-profile leak, valid backup round trip, rollback on malformed import and interrupted write, repeatable migration and complete local erase. Exercise actual browser storage.
+- Test: `node --test tests/T03/*.test.mjs`
+
+## T04 Household card setup
+
+- Model: GLM
+- Needs: T01
+- Owns: src/wallet/
+- Stack: HTML, CSS, browser ES modules, Playwright
+- Build: Build the isolated setup and edit screen using injected catalog and store fixtures. Select shopper, products, ownership or authorization, Apple Pay presence, physical carry, optional default and point values. Show the device reminder privacy setting. Let a user update dated counters and correct setup later.
+- Pass: Two profiles can use different methods and valuations. Removing or disabling a card invalidates its pick. No default required. Re-entering the screen preserves selections. Keyboard navigation and validation work at 375px.
+- Test: `node --test tests/T04/*.test.mjs`
+
+## T05 Offer eligibility and stacking
+
+- Model: Sol
+- Rationale: Overlapping exclusions, caps and thresholds can make the best individual offer lose to a valid combination. Cross-check against exhaustive small baskets.
+- Needs: T01
+- Owns: src/eligibility/
+- Stack: Pure ES modules, rational arithmetic, node:test
+- Build: Evaluate a card and method against normalized issuer offers, linked rewards and loyalty discounts. Apply subtotal, time zone, merchant, channel, activation, use and cap checks. Deduplicate source IDs. Select the most valuable permitted combination and return itemized exclusions and conditional opportunities.
+- Pass: Cover $49.99 versus $50, unknown amount, end instant, timezone rollover, exclusive and compatible offers, exhausted cap, duplicate import, wallet uncertainty, missing Rakuten link and wrong shopper. A public lead never adds confirmed value.
+- Test: `node --test tests/T05/*.test.mjs`
+
+## T06 Best-card calculator
+
+- Model: Sol
+- Rationale: Earn tiers, cycle bonuses and payment-specific offers interact across different point currencies. Check exact comparisons at boundaries and prove input-order independence.
+- Needs: T02 T05
+- Owns: src/ranking/
+- Stack: Pure ES modules, integer or rational math, node:test
+- Build: Implement rank over feasible card and payment-method pairs. Apply tiered rates, confirmed counters, remaining caps, valuation and evaluated offers. Preserve raw reward units, stable ties and conditional thresholds. Accept an optional verified trip preference and respect the permitted value tradeoff. Produce a short reason and alternative.
+- Pass: Reproduce the CVS amounts in CONTRACT.md, including the $8.40 physical pick. Verify no amount, no eligible card, disabled cards, network rejection, exact ties, near-tie opt-in, a 20th transaction and cycle reset. Shuffle input order and obtain the same result.
+- Test: `node --test tests/T06/*.test.mjs`
+
+## T07 Branch and merchant lookup
+
+- Model: GLM
+- Needs: T01
+- Owns: src/places/
+- Stack: ES modules, browser Geolocation API, local branch index, Playwright
+- Build: Provide an editable list of saved locations with stable IDs, merchant aliases, accepted methods, network and category overrides. Search locally by name or category. On request rank saved branches by distance and reported accuracy. Ask for a choice when two are plausible or the merchant is nested.
+- Pass: Test standalone CVS, CVS in Target, overlapping coordinates, renamed store, denied permission, unknown merchant and offline category search. The screen works without GPS and retains a correction for only that branch.
+- Test: `node --test tests/T07/*.test.mjs`
+
+## T08 Installable phone shell
+
+- Model: Terra
+- Needs: T01
+- Owns: src/shell/ public/
+- Stack: HTML, CSS, Web App Manifest, service worker, Playwright
+- Build: Build a mobile shell with an accessible navigation host, error recovery, icons, safe area padding, deep links and an offline app shell. Define a build-time asset list, cache only versioned static files and safely replace old caches. Use injected screen modules and a fixture entry for independent development. Precache only the build manifest assets. Install into a new versioned cache, activate after successful install and retry a failed update while the prior shell remains usable.
+- Pass: Verify first load then offline relaunch, direct route reload, cache upgrade and recovery from missing assets. No personal API response enters static caches. Inspect 375px and 430px layouts including large text and focus order.
+- Test: `node --test tests/T08/*.test.mjs`
+
+## T09 Checkout recommendation screen
+
+- Model: GLM
+- Needs: T01
+- Owns: src/checkout/
+- Stack: Browser ES modules, HTML, CSS, Playwright
+- Build: Render a fixture Pick as the first visible content with store, one card, method and reason. Support optional amount, quick store correction, alternatives, conditional offers, payment cautions and value breakdown. Include a way to record the card actually used when that feature is connected.
+- Pass: At phone width card and payment method are visible without scrolling. Changing subtotal across the threshold updates the choice. Missing amount, offline, expired reward, no card and private profile have actionable states. Render HTML-like merchant names safely.
+- Test: `node --test tests/T09/*.test.mjs`
+
+## T10 Export safe arrival picks
+
+- Model: Terra
+- Needs: T06 T07
+- Owns: src/snapshot/
+- Stack: ES modules, versioned JSON, Web Share or file download, Playwright
+- Build: Generate precomputed amount-free picks and independent base alternatives for saved stores. Bound validity by rule, counter, offer and refresh deadlines. Export a minimal file for the active profile. Show the last exported revision, dirty state and instructions to replace the file. Keep canceled exports pending. Use the existing ranker twice, once with eligible offers and once without offers. Take the earliest applicable cutoff for each result. Only record a replaced file after user confirmation.
+- Pass: Round-trip the contract JSON, private mode and null picks. On eligibility change mark the prior file outdated. Verify no sensitive fields, expired promotional fallback, old versions, invalid dates, cancelled sharing, missing share support and next-day rollover.
+- Test: `node --test tests/T10/*.test.mjs`
+
+## T11 iPhone arrival and on-demand Shortcuts
+
+- Model: GLM
+- Needs: T01
+- Owns: shortcuts/arrival/
+- Stack: Apple Shortcuts, Files, JSON fixtures, node:test
+- Build: Write exact action-by-action instructions for selecting a local file and branch, checking version and dates, and showing one notification. Include Siri and Action Button lookup, Run Immediately where supported, privacy wording, distinct return visits and permission recovery. Use the T01 sample. Provide valid and broken samples and an expected-output table. Reserve end-to-end device acceptance for T12.
+- Pass: Validate all example files against the shared schema or intended rejection. Cover expired offer, stale base, missing file, private mode, ambiguous branch and unsupported version. Instructions specify which actions need manual iPhone setup and how to replace the file.
+- Test: `node --test tests/T11/*.test.mjs`
+
+## T12 Integrate and walk-test the first visit
+
+- Model: Terra
+- Needs: T03 T04 T08 T09 T10 T11
+- Owns: src/main.mjs src/integration/core/ docs/first-visit.md
+- Stack: Browser ES modules, Playwright, installed iPhone PWA, Apple Shortcuts
+- Build: Compose the wallet, store, calculator, saved places, checkout, snapshot and shell with the real repository. Expose start(features) for injecting independent rewards and travel registrations in the T01 host. Supply a personal HTTPS setup procedure and a reset path. Test an exported file on the phone and document device, iOS version, elapsed time and conditions. Keep physical identifiers out of results. Follow the T01 contracts for wiring. Check the browser flow first, then compare the exported JSON with the phone result to locate the failing boundary.
+- Pass: Start clean, set up cards, save CVS, export and walk into the region with the phone locked and app closed. Receive the right card and method even for a default match. Repeat after leaving, replacing the file and losing data connectivity with location active. Check permission denial, stale file and on-demand recovery. Browser and physical evidence required.
+- Test: `node --test tests/T12/*.test.mjs`
+
+## T13 Public offer lookup
+
+- Model: GLM
+- Needs: T01
+- Owns: src/discovery/
+- Stack: Fetch, AbortController, ES modules, node:test
+- Build: Use the documented public Offer.love search with only the merchant query. Normalize results, filter relevant issuers, cache with checked time, collapse duplicates and handle truncation. Test browser access from the intended origin. If blocked, supply a public search link and import path.
+- Pass: Replay unrelated Capital One results for CVS, a relevant lead, empty response, rate limit, schema drift, timeout, CORS failure and stale cache. Send no wallet or location data. A matching result remains an unverified lead.
+- Test: `node --test tests/T13/*.test.mjs`
+
+## T14 Offers and Rakuten checklist
+
+- Model: GLM
+- Needs: T01
+- Owns: src/offers-ui/
+- Stack: HTML, CSS, ES modules, Playwright
+- Build: Build a searchable list by issuer, card, store and expiration. Provide entry or correction of terms, status and remaining uses. Show separate steps to open the issuer and Rakuten in-store pages, link a card, add the offer and confirm in the app. Add a pasted-text field for local imports.
+- Pass: Opening a link never sets activated. Show unknown eligibility and physical tracking advice, expiry and online-only exclusions. A confirmed offer can be revoked. Test keyboard entry, date display and switching between profiles.
+- Test: `node --test tests/T14/*.test.mjs`
+
+## T15 Personal offer import and refresh
+
+- Model: Terra
+- Needs: T01
+- Owns: src/import/ docs/import.md
+- Stack: Browser ES modules, local file and text parsing, optional user-run local adapter, node:test
+- Build: Implement a preview and confirm workflow for copied text, iPhone Live Text from screenshots and structured files. Extract merchant, amount, threshold, dates, method and channel. Preserve uncertain fields for review. Support documented personal offer exports or an opt-in local Offer.love adapter if authorized and supported. Keep secrets out of client bundles. Default to manual import. Map known fields into the T01 schema, leave ambiguous fields unset, then validate and preview before one confirmed write. Use a stable source ID for refresh.
+- Pass: Test ambiguous dates, multiple cards, malformed files, a repeated import, changed terms, redeemed records and partial refresh. No unsolicited upload, activation or account linking. Show last success and support a complete offline manual path when authenticated access is unavailable.
+- Test: `node --test tests/T15/*.test.mjs`
+
+## T16 Track purchases and missed rewards
+
+- Model: Sol
+- Rationale: Duplicate tap events, refunds and corrections can corrupt several counters across billing cycles. Verify replay, reversal and retry invariants together.
+- Needs: T01
+- Owns: src/history/ shortcuts/transaction/
+- Stack: ES modules, IndexedDB repository interface, Apple Shortcuts, Playwright
+- Build: Capture actual card and method by one-tap confirmation or optional per-card Wallet trigger with an explicit handoff. Reconcile duplicates, pending taps, reversals, refunds and billing boundaries. Preserve the original recommendation and valuation for a dated comparison. Let the shopper correct counts and actual rewards.
+- Pass: Test a tap and manual log for the same purchase, two distinct equal purchases, refund, counter reaching 20, cycle reset and edits. Only confirmed events affect counters or consume an offer. Separate estimates from reported rewards. Do not infer use from arrival.
+- Test: `node --test tests/T16/*.test.mjs`
+
+## T17 Integrate the rewards workflow
+
+- Model: Terra
+- Needs: T12 T13 T14 T15 T16
+- Owns: src/integration/rewards/ docs/offers.md
+- Stack: ES modules, Playwright, iPhone Shortcuts
+- Build: Export a rewards registration and run it against the real core via the T01 host. Connect discovery, personal import, activation checklist, history and calculator. Invalidate recommendations and exports after changes. Show when the available offer list is partial and when each source last refreshed. Document the full manual route and optional actual-card logging path. Keep the existing eligibility and purchase calculations in their owning modules. Refresh the view and export status from the newly committed store revision.
+- Pass: Demonstrate public lead to confirmed compatible stack to physical card pick to recorded redemption to changed next pick. Test unsupported API and offline mode, undo, no duplicate ingestion and profile isolation. Verify any advertised Wallet automation on a phone.
+- Test: `node --test tests/T17/*.test.mjs`
+
+## T18 Transfer partner directory
+
+- Model: GLM
+- Needs: T01
+- Owns: src/partners/
+- Stack: Versioned JSON, ES modules, node:test
+- Build: Catalog all published direct airline and hotel transfer partners for the supported US programs, including Amex Membership Rewards, eligible Wells Fargo Rewards, Chase Ultimate Rewards and Bonvoy outbound routes. Document sources, effective dates, product exceptions, ratios, minimums, increments and processing estimates. Treat unknowns explicitly.
+- Pass: Compare every program list with a dated source inventory. Flag incomplete coverage and stale entries. Test a product-specific Hyatt ratio change, a one-way transfer, a removed partner and the Costco cashback exclusion. Preserve unsupported fields as unknown.
+- Test: `node --test tests/T18/*.test.mjs`
+
+## T19 Resort identification and eligibility
+
+- Model: Terra
+- Needs: T01
+- Owns: src/resorts/
+- Stack: ES modules, local property directory, URL parser, node:test
+- Build: Match a pasted official URL, name and destination against curated properties, aliases and verified participation records. Include Hyatt Ziva Cancun, another similarly named resort and an independent property fixture. Store dates, room type and guest counts. Prompt the shopper to confirm uncertain matches or add a verified property manually. Try a canonical official property URL first, then exact normalized name plus destination. Require confirmation for nonunique or conflicting results.
+- Pass: Resolve an exact resort to the correct program with a dated source. Distinguish similar names, unsupported links, conflicting brands, nonparticipating properties and changing affiliations. A match never creates an invented award quote. Preserve manually corrected mappings.
+- Test: `node --test tests/T19/*.test.mjs`
+
+## T20 Transfer math and travel preferences
+
+- Model: Sol
+- Rationale: Bonus caps, rounding order and fixed transfer increments can produce an incorrect irreversible transfer recommendation. Prove minimum feasible amounts against a small exhaustive reference.
+- Needs: T01
+- Owns: src/transfers/
+- Stack: Pure ES modules, integer math, node:test
+- Build: Compute directed routes per eligible account, outstanding points, minimum transferable increments, bonus caps, balance constraints, fees, timing and cash alternative. Support award price entered by user. Provide a goal preference only for a verified, reachable route with a shortfall. Keep each household member's path distinct.
+- Pass: Prove the 64,000 versus 80,000 case and one increment below it. Cover zero gap, insufficient balance, caps, fractional rounding, expired terms, restricted account, fees, lack of availability, delayed posting and more expensive redemption. A route never silently pools points.
+- Test: `node --test tests/T20/*.test.mjs`
+
+## T21 Bonus feed and source health
+
+- Model: Terra
+- Needs: T01
+- Owns: src/bonus-source/ jobs/bonuses/
+- Stack: Node ES modules, fetch, schema validation, local JSON, node:test
+- Build: Define a normalized source format. Check access terms and identify a free permitted public input. Create a bounded, rerunnable Firebat refresh job with conditional fetch, provenance, deduplication and atomic replacement. Provide a manual import for unsupported sources. Keep public bonus data independent of household state. Document refresh schedule and source coverage. Validate a complete candidate feed in a temporary file before atomic replacement. Preserve prior data and record the last attempt separately on failure.
+- Pass: Test a duplicate, amended rate, ended promo, partial feed, server failure and format change. Preserve last good data with stale status. Require a dated successful live source check for any automatic coverage claim. If unavailable, record the automated path as blocked and verify manual import.
+- Test: `node --test tests/T21/*.test.mjs`
+
+## T22 Wishlist alerts and daily automation
+
+- Model: Terra
+- Needs: T18 T20 T21
+- Owns: src/alerts/ shortcuts/bonuses/
+- Stack: ES modules, local alert ledger, iOS Shortcuts, JSON fixtures
+- Build: Match watched program pairs against product-specific bonuses. Export a minimal watch list with opaque IDs. Supply a daily Shortcut recipe that checks a reachable public feed, filters for watched pairs and persists last-seen terms locally. Include a foreground fallback. Recalculate specific savings inside the PWA with current balances. Document dedupe boundaries between devices. Use the existing quote function for savings. Key alerts by watch, source promotion and material terms, excluding fetch timestamps. Persist successful delivery state per channel.
+- Pass: Replay the same feed twice, changed bonus, expiry, time zone boundary, stale input, short promo, ineligible card and outage recovery. No repeated identical notice from a single channel. Public leads ask for verification. Require issuer confirmation and fresh award availability for actionable guidance.
+- Test: `node --test tests/T22/*.test.mjs`
+
+## T23 Partner explorer and trip wishlist
+
+- Model: GLM
+- Needs: T01
+- Owns: src/travel-ui/
+- Stack: Browser ES modules, HTML, CSS, Playwright
+- Build: Build isolated partner search by program and destination, a resort URL/name form, match confirmation, dates, guests, balances, cash and award inputs. Display funding account, gap, source age, bonus expiry, savings, and a link to verify at the issuer. Include watch, pause, edit and delete controls.
+- Pass: Exercise the Cancun example, a missing award price, incomplete directory, mixed account ownership, stale availability and inaccessible feed. Editing dates invalidates the old quote. Deleting a watch marks its export outdated. No action initiates a transfer.
+- Test: `node --test tests/T23/*.test.mjs`
+
+## T24 Integrate travel planning and checkout
+
+- Model: Terra
+- Needs: T12 T19 T22 T23
+- Owns: src/integration/travel/ docs/trips.md
+- Stack: ES modules, Playwright, iPhone personal automation, Firebat job
+- Build: Export a travel registration and run it against the real core via the T01 host. Connect the actual directory, property matching, quotes, feed, alerts and preference to the app. Document how to configure a watch, refresh and verify a potential transfer. Let the shopper see any tradeoff at checkout. Use a test feed with synthetic data on the intended host for device checks. Pass verified preferences into the existing ranker and reuse the quote module. Invalidate a previous preference when dates, eligibility or balances change.
+- Pass: Save Cancun, match Hyatt, select an eligible account, alert once for a new bonus, recalculate the gap and recheck award availability. Show a tie change only for an eligible shopper within tolerance. Verify a locked-phone scheduled run and a repeated unchanged run. Record any unavailable live coverage separately.
+- Test: `node --test tests/T24/*.test.mjs`
+
+## T25 Personal release and regression audit
+
+- Model: Terra
+- Needs: T17 T24
+- Owns: src/main.mjs docs/release.md
+- Stack: Node test runner, Playwright, real iPhone Safari and installed web app
+- Build: Wire both accepted registrations into the production entry point. Rebuild and test a clean installation, upgrade, offline recovery, data backup and reset. Inspect mobile layouts and network traffic. Run a synthetic day from store arrival through purchase, offer expiry, and a travel bonus. Document setup, source refresh duties, operational limitations, measured cost and rollback. Return regressions to the file owner for correction and retest. Follow the milestone scenarios in order using a fresh profile and a prior-version fixture. Isolate failures to one feature before requesting changes.
+- Pass: All required suites and physical checkpoints pass. No account data in static artifacts, telemetry, logs or public feeds. Confirm $0 incremental operation, accessible launch, offline pick, file replacement, alert deduplication and recovery on storage loss. List any conditional integration as unavailable until actually proven. Do not mark unresolved required scope complete.
+- Test: `node --test tests/T25/*.test.mjs`

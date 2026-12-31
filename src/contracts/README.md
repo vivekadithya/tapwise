@@ -1,0 +1,13 @@
+# Shared boundaries
+
+All records are plain JSON with `version: 1`. `validateRecord(type, value)` throws before returning an invalid boundary value; it never migrates unknown versions. `fixture(type, overrides)` returns an independently cloned synthetic record. See the JSDoc typedefs and fixture for every record. These are shared boundary shapes, not an implementation of any feature. Feature modules should validate data at their input and apply their own domain-specific constraints as well. Money is integer USD cents; valuations are integer millionths of a dollar per point. Rates and ratios have nonnegative integer numerator and positive integer denominator. Times are UTC ISO instants; date-only goals use `YYYY-MM-DD` and visits supply an IANA timezone. Offers must be normalized to an exclusive UTC end before evaluation.
+
+Calculator conventions for the fixture interface:
+
+- Card `ownership` is `owner` or `authorized`; `methods` contains `applePay` and/or `physical`, and `valuations` maps currency names to integer millionths. `counters` and `caps` are dated objects; an unconfirmed counter must not earn a bonus.
+- Rule `scope` is `{category}` or `{merchantId}`; general spend is `{category:'general'}`. `rate` is points per dollar as `{numerator, denominator}`. `cap` is null or `{groupId, limitCents}`; `reset` is null or a descriptive reset identifier. `condition` is null or a feature-specific explicit object. Scope, cap group, condition, issuer rounding and effective intervals must be interpreted by the catalog/calculator together, rather than inferred from a label.
+- Visit `channel` and Offer `channel` use `inStore` for the fixture. Store `acceptedMethods` and `acceptedNetworks` are null when unknown, never an empty list used to imply unknown. Methods use `applePay` and `physical`.
+- Offer `activation` and `linkedCard` use `confirmed` in the fixture; unknown states are explicit and must not contribute to confirmed value. `stackRestrictions` is an array of explicit restriction identifiers, not proof that unspecified offers stack. Missing compatibility evidence remains uncertain.
+- Calculator entry points are `evaluateOffers(visit, card, method, offers)` and `rank(visit, state)`. See [Checkout engine interfaces](../../CONTRACT.md#checkout-engine-interfaces) for state, result and eligibility evidence shapes. The caller supplies the clock and applicable rules. Fixture offers need additional confirmed evidence to enter the confirmed result.
+
+`tests/support/harness.mjs` supplies `makeClock(initial)` (`now`, `set`, `advance`), `makeOfflineAdapter()` (`online`, `fetch`), and `mountScreen(document, mount, services)` (`root`, `dispose`). `src/contracts/interfaces.mjs` documents injected repository and screen seams.

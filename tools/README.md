@@ -1,0 +1,9 @@
+# Local setup and harness
+
+Use Node 22 and `npm ci`, then `npm test`, `npm run test:browser`, and `npm run build`. Playwright 1.65.0 requires a matching Chromium installation (`npx playwright install chromium`), or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to a compatible existing executable. Set `PLAYWRIGHT_BROWSERS_PATH` to reuse an existing Playwright browser cache. No production or paid service is required.
+
+`npm run build` copies public static assets (if present) and src to a newly created temporary directory, printing its path and a static asset manifest. Set `TAPWISE_BUILD_DIR` to an isolated empty directory for a known output location. Do not place personal data in public or src. Run `node tools/server.mjs DIRECTORY` for a loopback-only server on an automatically assigned port. This is a development server, not a production security boundary.
+
+`npm run test:browser` discovers `tests/Txx/browser-*.mjs` fixtures. Run a specific fixture with `node tools/browser-runner.mjs /tests/Txx/browser-example.mjs`. The runner uses a temporary loopback server, opens a fresh browser context for each fixture, and blocks external requests. Export `run(root)` or `register(root)` and throw if a check fails. The fixture host can load features without editing the app entry point. Use Playwright directly with `serve()` when a test needs page reloads or separate browser-controlled actions. Inspect rendered screens at 375px and 430px where applicable. Physical iPhone checks have their own acceptance criteria.
+
+On Firebat, when the existing runtime files are present, the browser check can reuse them with `PLAYWRIGHT_BROWSERS_PATH=/home/agentadmin/media-generation/runtime/browsers LD_LIBRARY_PATH=/home/agentadmin/media-generation/runtime/system/usr/lib/x86_64-linux-gnu npm run test:browser`. This host may require a runtime permission that permits loopback listening and browser launch.

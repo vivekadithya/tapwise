@@ -1,0 +1,6 @@
+.places input, .places select { margin: 8px 0; }
+.places button, .places select { font: inherit; color: #173e2c; border: 1px solid #abc2b6; border-radius: 8px; padding: 7px; background: white; }
+.places-tools, .places-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.places-edit label { display: block; font-size: 14px; font-weight: 600; }
+.places-edit input[type=checkbox] { width: auto; }
+.places-edit fieldset { border: 1px solid #abc2b6; border-radius: 8px; margin: 8px 0; }

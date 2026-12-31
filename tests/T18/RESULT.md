@@ -1,0 +1,2 @@
+# T18 handoff
+The coordinator built the dated directed catalog with product-specific Chase Hyatt terms, public Membership Rewards and Wells Fargo directories, and Marriott's published outbound airline table. The app links to issuer verification and leaves unknown limits, increments and posting estimates explicit; the dated public directory cannot verify a specific account or guarantee market-wide completeness. Costco cashback has no transfer route. Directed ratio, outdated terms and exclusion tests passed. Reviewer disposition: accepted.

@@ -1,0 +1,8 @@
+# T20 handoff
+
+- Implemented by the native OpenAI Codex `production_engineer` role, GPT-6.2 Sol with high reasoning. Changed `src/transfers/index.mjs`, `src/transfers/math.mjs` and `tests/T20/transfers.test.mjs`.
+- `node --test tests/T20/*.test.mjs` passed with one file and eight individual cases. Integration fixtures use the actual partner directory and Travel goal builder. The 4-to-3 ratio needs 80,000 source points at base, 64,000 with a verified 25% bonus, and 63,000 posts 59,062. A separate exhaustive oracle checked 324 combinations of ratios, increments, caps and award gaps.
+- `npm test` passed with 25 files. `node --test --experimental-test-isolation=none tests/T*/*.test.mjs` passed with 87 cases and zero failures. `python3 plan.py` passed with 25 validated orders. `npm run build` passed and the build manifest and module import were verified. T20 is a pure calculator. Browser and physical-device checks belong to the downstream integration.
+- The planner keeps one funding account per quote. It uses separate floor rounding for credited base and bonus points, then searches transferable source increments. Unverified public or account-specific bonus terms can yield a separate hypothetical number. A missing balance or award price leaves the gap unknown.
+- Recent award, balance, issuer, fee, cash and timing observations gate a ready route and optional checkout preference. Availability remains the shopper’s dated observation. If existing destination points have no valuation, cash comparison identifies its incremental basis. The planner exposes posting as an estimate and never executes a transfer.
+- Reviewer disposition: accepted after independent combined tests, integrated Chromium transfer lead replay, and verification of the release build.

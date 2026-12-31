@@ -1,0 +1,6 @@
+.wallet fieldset { margin: 12px 0; padding: 10px; border: 1px solid #cddcd3; border-radius: 10px; }
+.wallet form > label, .wallet details > label, .wallet fieldset > label, .wallet details div > label { display: block; margin: 8px 0; }
+.wallet input[type=checkbox] { width: auto; }
+.wallet select { display: block; max-width: 100%; }
+.wallet form > button { margin-right: 8px; }
+.wallet details { margin-block: 12px; }

@@ -1,0 +1,2 @@
+# T24 handoff
+The travel registration joins the partner and resort directory, quote engine, manual watch checking, and optional verified checkout tie preference. Integrated Chromium calculated 80,000 base source points and a hypothetical 64,000 with the synthetic bonus alert, then suppressed the same notice on replay. Node checks verified a shopper-specific tie and removed preference when availability was unverified. Reviewer disposition: manual/browser path accepted. Locked-phone scheduling remains untested and no permitted live feed has been configured.

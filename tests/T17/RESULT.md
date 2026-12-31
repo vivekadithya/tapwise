@@ -1,0 +1,2 @@
+# T17 handoff
+Offers, Import and History are wired into the real app. The integration test passed for ignored public leads, a confirmed offer improving a synthetic CVS pick, explicit redemption updating the next pick, and reversal restoring the available reward. T16/T14/T15 browser fixtures verify component workflows. Physical iPhone Wallet automation remains unverified and optional. Reviewer disposition: browser and manual path accepted.

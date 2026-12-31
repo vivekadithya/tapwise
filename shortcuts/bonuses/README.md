@@ -1,0 +1,11 @@
+# Daily transfer bonus check
+
+Manual foreground import works without a hosted feed. Automatic notification requires an operator-verified normalized HTTPS JSON feed, configured publication and reachability from the phone. This project does not configure a live source. See the feed format in `jobs/bonuses/README.md`.
+
+1. From **Transfer alerts**, export **tapwise-watches.json** to a folder under **On My iPhone**. Replace this file after creating, editing, pausing or deleting a trip or changing its funding account.
+2. Make a new personal Shortcut called **TapWise Bonus Check**. Read the watch JSON from Files. Read the verified feed URL with **Get Contents of URL**, then use **Get Dictionary from Input**. Require both version fields to equal one and `feed.complete` to equal true. Check the feed's `source.checkedAt` with **Get Dates from Input**. Stop with no offer notice if it is missing, in the future, or over two days old. If the URL times out, keep your previous local ledger intact.
+3. Get the `watches` and `bonuses` lists. Repeat through watch entries and then through bonus entries. Compare source program, destination and eligible product IDs. Use **Current Date** and **Get Dates from Input** to require the bonus to have started, be unexpired and have terms checked within the last two days.
+4. Before notifying, use a separately saved `tapwise-seen-bonuses.json` ledger in the same folder. Use a text key containing watch ID, source ID, promotion ID, rate numerator and denominator, start and end, product IDs, eligibility and registration text. Save it only after showing “Possible transfer bonus · verify your account and award availability.” Use a stable order and delimiter for the fields so an unchanged repeated run produces the same key. A changed rate or expiry is a new lead.
+5. Run twice manually. After verifying the first alert and the duplicate suppression, make a daily **Time of Day** automation that runs this Shortcut. Recheck it with the phone locked. Daily checks can miss short promotions. The PWA and Shortcut keep independent ledgers, so seeing one lead in each channel is possible.
+
+A public bonus does not verify the specific cardholder's eligibility. Check the issuer terms and the precise award in the app before making any transfer. Transfers require you to visit the issuer yourself.

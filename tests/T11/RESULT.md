@@ -1,0 +1,2 @@
+# T11 handoff
+The coordinator wrote the action-by-action personal Shortcut recipe based on Apple's supported arrival and personal automation features. A Node reference test covers the snapshot, offer/base expiry, privacy, missing branch and incompatible versions. The actual Shortcut must be assembled and tested by the iPhone owner. Reviewer disposition: accepted for the guide and protocol fixtures; device execution tracked separately in T12.

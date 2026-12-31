@@ -1,0 +1,2 @@
+# T22 handoff
+Manual alert filtering, stale state, lead-only eligibility, edited terms and deduplication are implemented with a per-channel ledger. The minimal watch export includes only opaque watch and route identifiers. Focused Node and Chromium tests passed, including a repeated feed producing zero new notices. The daily Shortcut recipe requires a permitted reachable public feed and physical iPhone checks. Reviewer disposition: manual workflow accepted, daily automation not verified.
