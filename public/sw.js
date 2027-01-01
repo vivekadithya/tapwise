@@ -33,6 +33,8 @@ self.addEventListener('fetch',event=>{
  if (request.method!=='GET') return;
  const url=new URL(request.url);
  if (url.origin!==scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+ // The daily offer snapshot must never be served from the app's build cache.
+ if (url.href===new URL('rakuten-offers.json',scope).href) return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
   if (request.mode==='navigate' && (url.pathname===scope.pathname || url.pathname===new URL('index.html',scope).pathname) && !url.search) {

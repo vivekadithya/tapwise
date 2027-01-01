@@ -47,16 +47,18 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
     return node;
   };
   const page = make('section');
-  page.className = 'checkout places wallet';
+  page.className = 'checkout places wallet trips';
   make('h1', 'Travel goals', page);
   const status = make('p', 'Loading…', page);
   status.setAttribute('role', 'status');
   const tripList = make('div', null, page);
   const add = make('button', 'Add resort', page);
   add.type = 'button';
+  add.className = 'primary-action';
   const editor = make('div', null, page);
   const directory = make('details', null, page);
   make('summary', 'Browse transfer partners', directory);
+  make('a', 'Transfer bonuses', page).href = '#transfer-alerts';
   const label = make('label', 'Filter destinations', directory);
   const query = make('input', null, label);
   const results = make('div', null, directory);
@@ -117,7 +119,12 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
 
   function render() {
     tripList.replaceChildren();
-    if (!snapshot.state.goals.length) make('p', 'No resorts saved yet.', tripList);
+    if (!snapshot.state.goals.length) {
+      const empty = make('section', null, tripList);
+      empty.className = 'trip-empty';
+      make('h2', 'Where to next?', empty);
+      make('p', 'Pick a resort to find its loyalty program and see how your points could get you there.', empty);
+    }
     for (const goal of snapshot.state.goals) {
       const item = make('section', null, tripList);
       item.className = 'checkout-panel';
@@ -151,8 +158,14 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
   function showEditor(goal) {
     const form = make('form');
     const cardOptions = cards();
+    let group = form;
+    function optional(title, open = false) {
+      group = make('details', null, form);
+      group.open = open;
+      make('summary', title, group);
+    }
     const field = (text, type, value) => {
-      const label = make('label', text, form);
+      const label = make('label', text, group);
       const input = make('input', null, label);
       input.type = type;
       if (type === 'checkbox') input.checked = value;
@@ -161,16 +174,22 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
     };
     const name = field('Resort name', 'text', goal?.propertyName);
     const area = field('Destination', 'text', goal?.destination);
+    optional('Official resort URL', Boolean(goal?.propertyUrl));
     const url = field('Official resort URL', 'url', goal?.propertyUrl);
+    group = form;
     const messages = make('p', null, form);
     messages.setAttribute('role', 'status');
     const options = make('div', null, form);
     let selected = goal ? { property: { id: goal.resortId, name: goal.propertyName, officialUrl: goal.propertyUrl },
       participation: { program: goal.program } } : null;
-    for (const input of [name, area, url]) input.addEventListener('input', () => { selected = null; options.replaceChildren(); });
     bindButton('Find resort', options, () => {});
     const find = options.querySelector('button');
     const matches = make('div', null, options);
+    for (const input of [name, area, url]) input.addEventListener('input', () => {
+      selected = null;
+      matches.replaceChildren();
+      messages.textContent = '';
+    });
     find.addEventListener('click', () => {
       const result = adapters.matchProperty({ name: name.value, url: url.value, destination: area.value, asOf: clock.now().slice(0, 10) });
       messages.textContent = result.reason;
@@ -187,8 +206,10 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
     });
     const start = field('Check-in', 'date', goal?.startDate);
     const end = field('Check-out', 'date', goal?.endDate);
+    optional('Guests & room', Boolean(goal));
     const guests = field('Guests', 'number', goal?.guests ?? 2);
     const room = field('Room type', 'text', goal?.room ?? 'Standard');
+    optional('Compare points & cash', Boolean(goal?.awardQuote || goal?.cashQuote));
     const awards = field('Total award points', 'text', goal?.awardQuote?.points);
     const fees = field('Award fees in USD', 'text', goal?.awardQuote ? String(goal.awardQuote.taxesFeesCents / 100) : '');
     const cash = field('Total cash price in USD', 'text', goal?.cashQuote ? String(goal.cashQuote.amountCents / 100) : '');
@@ -198,7 +219,8 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
       available.checked = false;
       awards.value = fees.value = cash.value = '';
     });
-    const funding = make('select', null, make('label', 'Funding account for this shopper', form));
+    optional('Balances & transfer terms', Boolean(goal?.fundingAccountId));
+    const funding = make('select', null, make('label', 'Funding account for this shopper', group));
     make('option', 'Select an account', funding).value = '';
     for (const card of cardOptions) make('option', card.label + (card.ownership === 'authorized' ? ' (authorized user)' : ''), funding).value = card.cardId;
     funding.value = goal?.fundingAccountId ?? '';
@@ -211,13 +233,16 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
     const increment = field('Issuer transfer increment', 'text', goal?.transferTerms?.increment);
     const delay = field('Estimated transfer time (hours)', 'text', goal?.transferTerms?.estimatedDelayHours);
     const transferFee = field('Transfer fee in USD (enter 0 if none)', 'text', goal?.transferTerms?.feeCents == null ? '' : String(goal.transferTerms.feeCents / 100));
+    optional('Checkout preferences', Boolean(goal?.preferTrip));
     const preferred = field('Favor this trip when checkout rewards are tied ', 'checkbox', goal?.preferTrip ?? false);
     const nearTie = field('Maximum checkout tradeoff in USD (optional)', 'text', goal?.nearTieCents ? String(goal.nearTieCents / 100) : '');
+    group = form;
     const watching = field('Watch for transfer bonuses ', 'checkbox', goal?.watch ?? true);
     const save = make('button', 'Save trip', form);
     save.type = 'submit';
     bindButton('Cancel', form, () => editor.replaceChildren());
     editor.replaceChildren(form);
+    name.focus();
     form.addEventListener('submit', async event => {
       event.preventDefault();
       save.disabled = true;

@@ -21,12 +21,9 @@ export async function run(root) {
     const savedSignal = new Promise(resolve => { saved = resolve; });
     const dispose = mount(root, { repository, shopperId, clock, catalog, adapters: { walletSaved: saved } });
     (await label('Shopper label')).querySelector('input').value = shopperId;
-    (await button('Add card')).click();
-    const product = (await label('Card product')).querySelector('select');
-    product.value = 'amex-everyday';
-    product.dispatchEvent(new Event('change'));
-    (await label(methodLabel)).querySelector('input').checked = true;
-    (await button('Save cards')).click();
+    if (methodLabel.startsWith('Carry')) (await button('Physical')).click();
+    root.querySelector('[data-product="amex-everyday"]').click();
+    (await button('Continue with 1 card')).click();
     await savedSignal;
     return dispose;
   }

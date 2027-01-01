@@ -278,3 +278,15 @@ test('a disposed controller ignores late answers and stops notifying', async () 
   assert.equal(seen.length, heard, 'No render is requested after disposal');
   assert.throws(() => createDetection({}), TypeError, 'A lookup function is required');
 });
+
+test('choosing a category while looking up a store wins over a late map response', async () => {
+  const { detection, calls } = setup({ places: [MARKET], slow: true, allowed: true });
+  const pending = detection.start();
+  for (let turn = 0; turn < 6 && !calls.release; turn++) await Promise.resolve();
+  detection.openSearch();
+  detection.select(detection.search('Dining').find(item => item.kind === 'category'));
+  calls.release();
+  await pending;
+  assert.equal(detection.state.store.category, 'restaurant');
+  assert.equal(detection.state.source, 'manual');
+});

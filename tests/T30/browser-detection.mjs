@@ -70,6 +70,9 @@ export async function run(root) {
   try {
     let dispose = await start([registerRewards], options);
     // Nothing leaves the device before consent, and no pick shows without a store.
+    await until('Use my location');
+    if (world.reads !== 0) throw new Error('The first position must follow a user action');
+    await click('Use my location');
     await until('Look up nearby stores online?');
     if (world.lookups !== 0) throw new Error('A lookup ran before consent');
     if (!document.body.textContent.includes('OpenStreetMap (overpass-api.de)')) throw new Error('Consent must name the provider');

@@ -15,13 +15,14 @@ Implementation is underway under `/home/agentadmin/projects/tapwise`. See [local
 | [T07 · Saved stores](tests/T07/RESULT.md) | Branch editing, text and category search, and optional nearby lookup |
 | [T09 · Checkout screen](tests/T09/RESULT.md) | Calculator-driven checkout screen with a CVS demo and tested amount threshold |
 
-The [built checkout render](artifacts/installed-checkout-preview.png) shows the app shell with a synthetic first-visit setup. [Run or install TapWise](docs/first-visit.md) using the static build. [Personal release notes](docs/release.md) describe the desktop evidence and open device checks.
+See the [card picker](artifacts/wallet.png), [dining recommendation](artifacts/dining.png), [hotel recommendation](artifacts/hotel.png) and [travel goals](artifacts/Travel.png) from the built app with a synthetic wallet. [Run or install TapWise](docs/first-visit.md) using the static build. [Personal release notes](docs/release.md) describe the desktop evidence and open device checks.
 
 | Workflow | Status |
 |---|---|
 | [First store visit](docs/first-visit.md) | Card setup, saved stores, checkout, and arrival-file export passed in Chromium, including offline reload. Physical iPhone arrival and file replacement remain open. |
 | [Offers and history](docs/offers.md) | Public search, local imports, manual Rakuten confirmation, purchase records and redemptions pass. The optional Wallet trigger needs an iPhone. |
-| [Travel](docs/trips.md) | Partner directory, wishlist, one-account quotes and manual bonus deduplication pass. Scheduled alerts need a permitted public feed and physical iPhone verification. |
+| [Monthly rewards](docs/monthly-rewards.md) | Open **More → Monthly rewards** for a synthetic demo or local transaction import. Estimates and user-reported credits are separate. Live bank sync is unavailable. |
+| [Travel](docs/trips.md) | Partner directory, wishlist, one-account quotes and manual bonus deduplication pass. An optional local AwardClaw check provides public leads. Scheduled alerts need card eligibility evidence and physical iPhone verification. |
 | [Personal release](tests/T25/RESULT.md) | Static build and local backup, restore, erase and offline update tests pass. No production hosting was provisioned. |
 
 ## Start an implementation session

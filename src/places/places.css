@@ -1,6 +1,34 @@
-.places input, .places select { margin: 8px 0; }
-.places button, .places select { font: inherit; color: #173e2c; border: 1px solid #abc2b6; border-radius: 8px; padding: 7px; background: white; }
+.places input, .places select { margin: 6px 0; }
+.places button, .places select, .tapwise-household :is(button,select), .places textarea {
+  color: var(--ink); font: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--raised);
+}
 .places-tools, .places-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .places-edit label { display: block; font-size: 14px; font-weight: 600; }
-.places-edit input[type=checkbox] { width: auto; }
-.places-edit fieldset { border: 1px solid #abc2b6; border-radius: 8px; margin: 8px 0; }
+.places input[type=checkbox] { width: 20px; height: 20px; }
+.places fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; min-width: 0; }
+.places :is(button,select) { min-height: 44px; }
+.places :is(button,select) + a { margin-left: 15px; }
+.places form > label, .places fieldset > label { display: block; margin: 10px 0; }
+.places form > label > select { display: block; }
+.places:not(.card-picker) .checkout-panel { margin-block: 14px; }
+.places .primary-action, .places form button[type=submit] {
+  background: var(--mint); color: #0d261d; border: none; padding: 13px 20px; font-weight: 670; border-radius: 14px;
+}
+.places button + button { margin-left: 7px; }
+.places .method-choice button { margin: 0; }
+.trips .primary-action { width: 100%; }
+.trips > a, .trips > details > summary { display: block; text-decoration: none; color: var(--ink); padding: 16px 0; font-size: 16px; font-weight: 550; border-bottom: 1px solid var(--line); }
+.trips > a::after, .trips > details > summary::after { float: right; content: '›'; color: var(--quiet); }
+.trips > details[open] > summary::after { transform: rotate(90deg); }
+.trip-empty, .offer-empty, .offer-tools section { margin: 21px 0 16px; border-radius: 20px; padding: 20px; background: var(--surface); overflow: hidden; }
+.trip-empty::before { content: ''; display: block; margin: -20px -20px 18px; aspect-ratio: 350 / 135; background: url('../travel-ui/coast.svg') center/cover; }
+:is(.trips,.offers) h2 { margin: 0 0 9px; font-size: 21px; }
+:is(.trip-empty,.offer-empty,.offer-tools) p { font-size: 14px; color: var(--quiet); margin: 0; line-height: 1.55; }
+.offer-tools > a { text-decoration: none; font-size: 15px; font-weight: 600; }
+.offer-tools section input { background: var(--page); margin: 16px 0 10px; }
+.offer-tools section button { width: 100%; }
+.offers:has(form) :is(.offer-empty,.offer-tools), .trips:has(form) :is(.trip-empty,.primary-action) { display: none; }
+:is(.offers,.trips) form { margin: 18px 0; }
+:is(.offers,.trips) form > label:has(input[type=checkbox]) { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+:is(.offers,.trips) input[type=checkbox] { flex: 0 0 20px; }
+.places [hidden], .places form > label[hidden] { display: none !important; }

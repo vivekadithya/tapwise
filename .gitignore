@@ -6,3 +6,8 @@ test-results/
 __pycache__/
 .env
 .env.*
+
+# Generated public offer snapshots and local refresh attempts
+rakuten-offers.json
+rakuten-offers.json.last-attempt
+rakuten-offers.json.tmp

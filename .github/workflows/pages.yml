@@ -4,6 +4,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      offer_snapshot:
+        description: >-
+          Offer snapshot published with the site. "synthetic" ships demo offers that name no real
+          merchant. "none" removes the file. This workflow never publishes live offer data.
+        type: choice
+        options: [synthetic, none]
+        default: synthetic
 
 permissions:
   contents: read
@@ -30,6 +38,19 @@ jobs:
 
       - name: Build static app
         run: npm run build
+        env:
+          TAPWISE_BUILD_DIR: dist
+
+      # The snapshot is written after the build, so it is not a build asset and the service worker
+      # never precaches it. Live offer data stays on Firebat; see docs/rakuten-release.md.
+      - name: Publish the offer snapshot (demo offers only)
+        if: github.event.inputs.offer_snapshot != 'none'
+        run: python3 tools/rakuten_refresh.py --synthetic "$TAPWISE_BUILD_DIR/rakuten-offers.json"
+        env:
+          TAPWISE_BUILD_DIR: dist
+
+      - name: Refuse to publish live offer data or private files
+        run: python3 tools/rakuten_refresh.py --verify-static "$TAPWISE_BUILD_DIR"
         env:
           TAPWISE_BUILD_DIR: dist
 

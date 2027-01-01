@@ -25,9 +25,11 @@ export async function run(root) {
       input.value = val;
       input.dispatchEvent(new Event('change'));
     };
-    await until(root, 'No resorts saved yet.');
+    await until(root, 'Where to next?');
     button('Add resort').click();
-    fill('Resort name', 'Hyatt Ziva Cancun');
+    const resort = [...root.querySelectorAll('label')].find(el => el.textContent.startsWith('Resort name')).querySelector('input');
+    resort.value = 'Hyatt Ziva Cancun';
+    resort.dispatchEvent(new Event('input'));
     fill('Destination', 'Cancun, Mexico');
     button('Find resort').click();
     button('Use Hyatt Ziva Cancun').click();

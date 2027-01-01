@@ -1,14 +1,23 @@
 import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { resolve, join } from 'node:path';
+import { resolve, join, sep } from 'node:path';
 
 const out = process.env.TAPWISE_BUILD_DIR ? resolve(process.env.TAPWISE_BUILD_DIR) : await mkdtemp(join(tmpdir(), 'tapwise-build-'));
 await mkdir(out, { recursive: true });
 if ((await readdir(out)).length) throw new Error(`Build directory must be empty: ${out}`);
 
+const syncDir = resolve('src/transaction-sync');
+const browserSyncModule = join(syncDir, 'core.mjs');
 for (const dir of ['public', 'src']) {
-  try { await cp(dir, join(out, dir === 'public' ? '' : dir), { recursive: true, errorOnExist: false }); }
+  try {
+    await cp(dir, join(out, dir === 'public' ? '' : dir), {
+      recursive: true,
+      errorOnExist: false,
+      // Only the shared snapshot validator belongs in the browser bundle.
+      filter: path => !resolve(path).startsWith(syncDir + sep) || resolve(path) === browserSyncModule,
+    });
+  }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 for (const [from, to] of [['arrival','arrival-setup.md'], ['bonuses','bonus-setup.md']]) {

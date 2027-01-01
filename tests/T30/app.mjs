@@ -59,19 +59,14 @@ try {
   const setup = async page => {
     await page.goto(index);
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-    await page.getByRole('button', { name: 'Add your cards' }).click();
-    await page.getByLabel('Shopper label').fill('Demo shopper');
-    await page.getByRole('button', { name: 'Add card' }).click();
-    await page.getByLabel('Card product').selectOption('amex-everyday');
-    await page.getByLabel('Available in Apple Pay').check();
-    await page.getByRole('button', { name: 'Add card' }).click();
-    await page.getByLabel('Card product').nth(1).selectOption('marriott-bonvoy-boundless');
-    await page.getByLabel('Carry the physical card ').nth(1).check();
-    await page.getByText('Point values (cents per point)', { exact: true }).click();
-    await page.getByLabel('Membership Rewards').fill('1.8');
-    await page.getByRole('textbox', { name: 'Marriott Bonvoy' }).fill('0.7');
-    await page.getByRole('button', { name: 'Save cards' }).click();
-    await page.getByText('Cards saved.').waitFor();
+    await page.getByRole('button', { name: 'Amex EveryDay' }).click();
+    await page.getByRole('button', { name: 'Marriott Bonvoy Boundless' }).click();
+    if (process.env.TAPWISE_SCREENSHOT) {
+      await mkdir(dirname(process.env.TAPWISE_SCREENSHOT), { recursive: true });
+      await page.screenshot({ path: process.env.TAPWISE_SCREENSHOT.replace('.png', '-wallet.png') });
+    }
+    await page.getByRole('button', { name: 'Continue with 2 cards' }).click();
+    await page.getByRole('button', { name: 'Use my location' }).click();
   };
 
   // Located: consent, then the right pick with no store selected.
@@ -80,7 +75,6 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await setup(page);
-  await page.getByRole('link', { name: 'Checkout' }).click();
   await page.getByRole('button', { name: 'Look up online' }).waitFor();
   assert.equal(requests.length, 0, 'Nothing may be sent before consent');
   assert.equal(await page.locator('.checkout-pick').count(), 0, 'No pick before a store is known');
@@ -116,6 +110,7 @@ try {
   }
 
   // Remembering is the only way a location reaches shopper data, and it answers offline afterwards.
+  await page.getByText('Store options').click();
   await page.getByRole('button', { name: 'Remember this store here' }).click();
   await page.getByText('Remembered place').waitFor();
   await page.setViewportSize({ width: 375, height: 812 });
@@ -155,7 +150,6 @@ try {
   const other = await denied.newPage();
   const before = requests.length;
   await setup(other);
-  await other.getByRole('link', { name: 'Checkout' }).click();
   await other.getByRole('button', { name: 'Use my location' }).waitFor();
   await other.getByText('Location is off for TapWise').waitFor();
   await other.getByRole('button', { name: 'Choose a store' }).click();

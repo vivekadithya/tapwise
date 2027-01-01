@@ -23,10 +23,6 @@ function readRegistry(storage, key) {
   return blankRegistry();
 }
 
-const invalidRoute = {
-  cards: ['Add your cards', 'Choose the cards you can pay with and set point values for recommendations.'],
-};
-
 function node(doc, tag, text, target) {
   const value = doc.createElement(tag);
   if (text) value.textContent = text;
@@ -59,7 +55,7 @@ export async function startCore(root, features = [], { clock = { now: () => new 
   const addShopper = node(doc, 'button', 'Add shopper', switcher);
   addShopper.type = 'button';
   const shell = node(doc, 'div');
-  root.replaceChildren(switcher, shell);
+  root.replaceChildren(shell);
   let disposeShell;
   let stopped = false;
   let generation = 0;
@@ -88,7 +84,7 @@ export async function startCore(root, features = [], { clock = { now: () => new 
     disposeShell?.();
     const activeShopper = shopperId;
     const routes = {};
-    const services = { shopperId: activeShopper, repository, clock, catalog, adapters: { geolocation, lookup, online: connectivity } };
+    const services = { switcher, shopperId: activeShopper, repository, clock, catalog, adapters: { geolocation, lookup, online: connectivity } };
     let detectedMerchant = null;
     services.adapters.detectedMerchant = () => detectedMerchant;
     const navigation = [['data', 'Local data']];
@@ -105,21 +101,12 @@ export async function startCore(root, features = [], { clock = { now: () => new 
       return () => { canceled = true; inner?.(); };
     }
 
-    function empty(host, route, go) {
-      const [title, explanation] = invalidRoute[route];
-      const section = node(doc, 'section');
-      section.className = 'checkout';
-      node(doc, 'h1', title, section);
-      node(doc, 'p', explanation, section);
-      const action = node(doc, 'button', title, section);
-      action.addEventListener('click', () => go(route));
-      host.replaceChildren(section);
-      return () => section.remove();
-    }
-
     routes.checkout = (host, shellServices) => fromState(host, (state, revision) => {
       const go = shellServices.navigate;
-      if (!state.profile?.cards.some(card => card.enabled && card.methods.length)) return empty(host, 'cards', go);
+      if (!state.profile?.cards.some(card => card.enabled && card.methods.length)) {
+        go('cards');
+        return;
+      }
       let current = { state, revision };
       // Save shopper data from this screen and keep the route's view of it current.
       const save = async change => {
@@ -157,13 +144,18 @@ export async function startCore(root, features = [], { clock = { now: () => new 
         } catch { /* History still receives the store and the pick. */ }
         await services.adapters.recordPayment({ ...result, store, shopperId: activeShopper, navigate: go });
       };
-      return mountHere(host, {
-        detection, autoStart: !explicit, navigate: go,
+      const locationKey = key + '.location';
+      const requested = storage.getItem(locationKey) === 'requested' || readLookup(storage, key);
+      const disposeHere = mountHere(host, {
+        detection, autoStart: !explicit && requested, navigate: go,
+        askLocation: !explicit && !requested,
+        requestLocation: () => storage.setItem(locationKey, 'requested'),
         renderPick(host, { store, note, tools, heading, changeStore }) {
-          detectedMerchant = detection.state.source === 'lookup' ? { merchantId: store.merchantId, label: store.label } : null;
+          detectedMerchant = store && detection.state.source === 'lookup' ? { merchantId: store.merchantId, label: store.label } : null;
           return mountCheckout(host, {
             store, note, tools, heading, changeStore, clock, changeLabel: 'Not this store?',
             navigate: route => go(route === 'places' ? 'stores' : route),
+            productId: id => current.state.profile.cards.find(card => card.cardId === id)?.productId,
             cardLabel(id) {
               const card = current.state.profile.cards.find(card => card.cardId === id);
               return catalog(clock.now()).products.find(product => product.productId === card?.productId)?.label;
@@ -178,8 +170,15 @@ export async function startCore(root, features = [], { clock = { now: () => new 
           });
         },
       });
+      return () => { disposeHere(); detection.dispose(); };
     });
-    routes.cards = host => mountWallet(host, { ...services, adapters: { walletSaved: () => labels().catch(showError) } });
+    routes.cards = (host, { navigate }) => mountWallet(host, { ...services, adapters: {
+      defaultLabel: registry.ids.length === 1 ? 'Me' : 'Shopper ' + (registry.ids.indexOf(activeShopper) + 1),
+      walletSaved(profile) {
+        labels().catch(showError);
+        if (profile.cards.some(card => card.enabled && card.methods.length)) navigate('checkout');
+      },
+    } });
     routes.stores = (host, { navigate }) => mountPlaces(host, {
       ...services, adapters: {
         selectStore(branch) {
@@ -201,13 +200,14 @@ export async function startCore(root, features = [], { clock = { now: () => new 
     registryBusy = true;
     select.disabled = addShopper.disabled = true;
     const run = ++generation;
+    pendingSelection = null;
     shopperId = id;
     registry.selected = id;
     try {
       saveRegistry();
       await labels();
       if (stopped || run !== generation) return;
-      if (openCards) view.history.replaceState(null, '', '#cards');
+      view.history.replaceState(null, '', openCards ? '#cards' : '#checkout');
       attach(openCards ? 'cards' : 'checkout');
     } catch { showError(); }
     finally { select.disabled = addShopper.disabled = false; registryBusy = false; }

@@ -12,7 +12,9 @@ export async function run(root) {
  check(root.querySelector('main').textContent.includes('could not open'),'error recovery');
  location.hash='arrival'; await new Promise(r=>setTimeout(r,30));
  check(root.querySelector('main').textContent==='Arrival content','recover after failed screen');
- check([...root.querySelectorAll('nav a')].map(a=>a.textContent).join('|')==='Checkout|Cards|Saved stores|Arrival alerts','navigation order');
+ check([...root.querySelectorAll('nav a')].map(a=>a.textContent).join('|')==='Checkout|Cards|More','navigation order');
+ location.hash='more'; await new Promise(r=>setTimeout(r,30));
+ check([...root.querySelectorAll('#screen a')].map(a=>a.textContent).join('|')==='Saved stores|Arrival alerts','secondary routes remain reachable');
  check(root.scrollWidth<=document.documentElement.clientWidth,'no horizontal overflow');
  check(seen.includes('cards'),'route observer');
  dispose(); check(root.childElementCount===0,'shell disposal'); location.hash='';

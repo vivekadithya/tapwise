@@ -65,15 +65,16 @@ export function mount(root, { repository, shopperId, clock, catalog, detectedMer
   const status = make('p', 'Loading offers…');
   status.setAttribute('role', 'status');
   const screen = make('section');
-  screen.className = 'checkout places wallet';
+  screen.className = 'checkout places wallet offers';
   make('h1', 'Offers', screen);
   const list = make('div', null, screen);
   const filter = make('input');
   filter.type = 'search';
   filter.setAttribute('aria-label', 'Filter offers');
   filter.placeholder = 'Store, issuer or card';
-  screen.prepend(filter);
-  const tools = make('p', null, screen);
+  list.before(filter);
+  const tools = make('div', null, screen);
+  tools.className = 'offer-tools';
   const edit = make('div', null, screen);
   const publicResults = make('div', null, screen);
   screen.append(status);
@@ -101,7 +102,13 @@ export function mount(root, { repository, shopperId, clock, catalog, detectedMer
     const label = id => products.find(product => product.productId === state.profile?.cards.find(card => card.cardId === id)?.productId)?.label ?? 'Card';
     const storeName = id => state.stores.find(store => store.merchantId === id)?.label ?? reviewedNames.get(id) ?? id;
     list.replaceChildren();
-    if (!state.offers.length) make('p', 'No saved offers.', list);
+    filter.hidden = state.offers.length === 0;
+    if (!state.offers.length) {
+      const empty = make('section', null, list);
+      empty.className = 'offer-empty';
+      make('h2', 'No saved offers.', empty);
+      make('p', 'Add an activated offer so it counts when we compare your cards at checkout.', empty);
+    }
     const query = filter.value.toLowerCase();
     for (const offer of [...state.offers].sort((a, b) => a.end.localeCompare(b.end))) {
       const text = `${storeName(offer.merchantId)} · ${sourceLabel(offer.source)} · ${offer.eligibleCardIds.map(label).join(', ')}`;
@@ -166,6 +173,7 @@ export function mount(root, { repository, shopperId, clock, catalog, detectedMer
       const links = make('p', null, form);
       function linksForSource() {
         links.replaceChildren();
+        linked.parentElement.hidden = source.value !== 'rakuten';
         if (source.value === 'rakuten') external('Open Rakuten In-Store to find, link and activate the offer', rakutenUrl, links);
         else if (issuers[source.value]) external('Open issuer site to check and activate this offer', issuers[source.value], links);
       }
@@ -175,6 +183,7 @@ export function mount(root, { repository, shopperId, clock, catalog, detectedMer
       save.type = 'submit';
       button('Cancel', form, () => edit.replaceChildren());
       edit.replaceChildren(form);
+      merchant.focus();
       form.addEventListener('submit', async event => {
         event.preventDefault();
         save.disabled = true;
@@ -207,12 +216,17 @@ export function mount(root, { repository, shopperId, clock, catalog, detectedMer
       });
     }
     tools.replaceChildren();
-    button('Add offer', tools, () => editor());
+    button('Add offer', tools, () => editor()).className = 'primary-action';
+    make('a', 'Import offers', tools).href = '#offer-import';
     if (adapters.discover) {
-      const search = make('input', null, tools);
+      const discovery = make('section', null, tools);
+      make('h2', 'Search by store', discovery);
+      make('p', 'Check public offers on Offer.love. Confirm eligibility with your issuer.', discovery);
+      const search = make('input', null, discovery);
+      search.value = reviewedNames.get(detectedMerchant?.merchantId) ?? '';
       search.setAttribute('aria-label', 'Public merchant name');
-      search.placeholder = 'Public merchant name';
-      button('Find public offers', tools, async () => {
+      search.placeholder = 'Store name';
+      button('Find public offers', discovery, async () => {
         request?.abort();
         const controller = new AbortController();
         request = controller;

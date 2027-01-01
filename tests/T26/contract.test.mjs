@@ -68,14 +68,15 @@ test('the contract defines the detection records and interfaces', () => {
 });
 
 test('the work orders cover detection and the release depends on them', () => {
-  for (const key of ['T26', 'T27', 'T28', 'T29', 'T30', 'T31']) {
+  for (const key of ['T26', 'T27', 'T28', 'T29', 'T30', 'T31', 'T32', 'T33', 'T34', 'T35']) {
     assert.match(orders, new RegExp(`^## ${key} `, 'm'), `Missing work order ${key}`);
     assert.match(orders, new RegExp(`^- Test: \`node --test tests/${key}/\\*\.test\.mjs\`$`, 'm'));
   }
-  assert.match(orders, /## T25 Personal release and regression audit\n\n- Model: Terra\n- Needs: T17 T24 T31\n/);
+  assert.match(orders, /## T25 Personal release and regression audit\n\n- Model: GLM\n- Needs: T17 T24 T32 T34 T35\n/);
   assert.match(orders, /- Owns: src\/detect\/engine\/\n/);
   assert.match(orders, /- Owns: src\/detect\/osm\/\n/);
   assert.match(orders, /- Owns: src\/here\/\n/);
   const output = execFileSync('python3', ['plan.py'], { cwd: fileURLToPath(root), encoding: 'utf8' });
-  assert.match(output, /^31 validated orders\./m);
+  const count = orders.match(/^## T\d{2} /gm).length;
+  assert.match(output, new RegExp(`^${count} validated orders\\.`, 'm'));
 });

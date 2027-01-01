@@ -31,16 +31,15 @@ try {
   const index = `http://127.0.0.1:${server.address().port}/tapwise/index.html`;
   await page.goto(index);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  await page.getByRole('button', { name: 'Add your cards' }).click();
+  await page.getByRole('button', { name: 'Amex EveryDay' }).click();
+  await page.getByText('Card details & preferences').click();
   await page.getByLabel('Shopper label').fill('Demo shopper');
-  await page.getByRole('button', { name: 'Add card' }).click();
-  await page.getByLabel('Card product').selectOption('amex-everyday');
-  await page.getByLabel('Available in Apple Pay').check();
   await page.getByLabel('Hide card details in arrival reminders').uncheck();
   await page.getByText('Point values (cents per point)', { exact: true }).click();
   await page.getByLabel('Membership Rewards').fill('1.8');
-  await page.getByRole('button', { name: 'Save cards' }).click();
-  await page.getByText('Cards saved.').waitFor();
+  await page.getByRole('button', { name: 'Continue with 1 card' }).click();
+  await page.getByRole('button', { name: 'Use my location' }).waitFor();
+  await page.getByRole('link', { name: 'More' }).click();
   await page.getByRole('link', { name: 'Saved stores' }).click();
   await page.getByRole('button', { name: 'Add store' }).click();
   await page.getByLabel('Branch name').fill('CVS');
@@ -49,6 +48,7 @@ try {
   await page.getByText('Store saved.').waitFor();
   await page.getByRole('button', { name: 'CVS', exact: true }).click();
   await page.getByRole('heading', { name: 'Amex EveryDay' }).waitFor();
+  await page.getByText('Enter purchase amount').click();
   await page.getByLabel('Eligible subtotal').fill('50');
   await page.getByRole('button', { name: 'Update' }).click();
   assert.equal(await page.locator('.checkout-estimate strong').textContent(), '$0.90');
@@ -56,6 +56,7 @@ try {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: process.env.TAPWISE_SCREENSHOT });
   }
+  await page.getByRole('link', { name: 'More' }).click();
   await page.getByRole('link', { name: 'Arrival alerts' }).click();
   const unloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export arrival file' }).click();
@@ -71,6 +72,7 @@ try {
   await page.getByText('Offline · Check offer terms before paying.').waitFor();
   await context.setOffline(false);
 
+  await page.getByRole('link', { name: 'More' }).click();
   for (const width of [375, 430]) {
     await page.setViewportSize({ width, height: 812 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '125%'; });

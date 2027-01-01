@@ -20,6 +20,25 @@ export function makeWatchList(goals) {
   })) };
 }
 
+function currentBonus(bonus, at) {
+  return date(bonus.checkedAt) <= at && at - date(bonus.checkedAt) <= 2 * DAY
+    && at >= date(bonus.effectiveFrom) && bonus.effectiveUntil !== null
+    && date(bonus.effectiveUntil) > at && bonus.rate.numerator > 0;
+}
+
+/** Public program-level leads are informational and never enter the alert ledger. */
+export function informationalLeads(goals, rawFeed, now) {
+  const at = date(now);
+  if (!Number.isFinite(at)) throw new TypeError('Enter a valid evaluation time.');
+  const feed = normalizeFeed(rawFeed);
+  const checked = date(feed.source.checkedAt);
+  if (feed.source.id !== 'awardclaw' || checked > at || at - checked > 2 * DAY) return [];
+  return goals.filter(goal => goal.active && goal.eligible && goal.watchId).flatMap(goal =>
+    feed.bonuses.filter(bonus => bonus.eligibleProductIds.length === 0
+      && bonus.sourceProgram === goal.sourceProgram && bonus.destination === goal.destination
+      && currentBonus(bonus, at)).map(bonus => ({watchId:goal.watchId, bonus})));
+}
+
 /** Returns only new candidates. Persist their keys in this channel after actual delivery. */
 export function evaluateAlerts(goals, rawFeed, history, now) {
   const at = date(now);
@@ -34,9 +53,7 @@ export function evaluateAlerts(goals, rawFeed, history, now) {
     if (!goal.active || !goal.eligible || !goal.watchId) continue;
     for (const bonus of feed.bonuses) {
       if (bonus.sourceProgram !== goal.sourceProgram || bonus.destination !== goal.destination
-        || !bonus.eligibleProductIds.includes(goal.productId) || date(bonus.checkedAt) > at
-        || at - date(bonus.checkedAt) > 2 * DAY || at < date(bonus.effectiveFrom)
-        || bonus.effectiveUntil === null || date(bonus.effectiveUntil) <= at || bonus.rate.numerator <= 0) continue;
+        || !bonus.eligibleProductIds.includes(goal.productId) || !currentBonus(bonus, at)) continue;
       const key = keyFor(goal, feed, bonus);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -101,7 +118,8 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
       const feed = normalizeFeed(field.value);
       const seen = getSeen();
       const result = evaluateAlerts(watches, feed, seen, clock.now());
-      status.textContent = result.status === 'ready' ? `${result.alerts.length} new matching leads · Feed checked ${feed.source.checkedAt}`
+      const informational = informationalLeads(watches, feed, clock.now());
+      status.textContent = result.status === 'ready' ? `${result.alerts.length} new matching leads · ${informational.length} informational program leads · Feed checked ${feed.source.checkedAt}`
         : 'This feed is stale. Check the issuer or import a newer feed.';
       for (const alert of result.alerts) {
         const watch = watches.find(item => item.watchId === alert.watchId);
@@ -116,6 +134,19 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
         source.rel = 'noopener noreferrer';
         source.target = '_blank';
         adapters.showBonus?.(line, watch.goal, alert.bonus, watch.account, watch.state);
+      }
+      for (const lead of informational) {
+        const watch = watches.find(item => item.watchId === lead.watchId);
+        const line = make('div', null, list);
+        line.className = 'checkout-panel';
+        const percent = 100 * lead.bonus.rate.numerator / lead.bonus.rate.denominator;
+        make('h2', watch.goal.propertyName, line);
+        make('p', `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(percent)}% program-level lead · Product eligibility unknown. Verify issuer terms.`, line);
+        make('p', `Ends before ${lead.bonus.effectiveUntil}`, line);
+        const source = make('a', 'AwardClaw source', line);
+        source.href = lead.bonus.sourceUrl;
+        source.rel = 'noopener noreferrer';
+        source.target = '_blank';
       }
       if (result.alerts.length) view.localStorage.setItem(channelKey, JSON.stringify([...seen, ...result.alerts.map(alert => alert.key)].slice(-500)));
     } catch (error) { status.textContent = 'Could not check the feed. ' + error.message; }

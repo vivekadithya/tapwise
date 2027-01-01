@@ -162,6 +162,7 @@ export function createDetection({
         category: item.id, categoryConfirmed: true });
     }
     if (!store) throw new TypeError('Select a saved store, a brand or a category.');
+    ++run; // A pending fix or map response must not replace the shopper’s choice.
     publish({ phase: 'ready', store, place: null, source: item.kind === 'saved' ? 'saved' : 'manual', reason: 'manual',
       error: null, options: [], searching: false, remembered: false });
   }

@@ -9,21 +9,21 @@ import { canConfirmCategory, createDetection, sourceNote } from './controller.mj
 
 const COPY = Object.freeze({
   permission: {
-    title: 'Use your location',
-    body: 'TapWise checks where you are when you open it, to show the right card without picking a store. Your location is never saved.',
+    title: 'Find your store',
+    body: 'When you open TapWise, we’ll check where you are and suggest a card. We only save places you ask us to remember.',
     action: 'Use my location',
     denied: 'Location is off for TapWise. Turn it on in Settings, then tap Use my location.',
   },
   consent: {
     title: 'Look up nearby stores online?',
-    body: 'To identify a store you have not saved, TapWise sends your current coordinates to OpenStreetMap (overpass-api.de). TapWise keeps nothing.',
+    body: 'For unfamiliar stores, TapWise sends your coordinates to OpenStreetMap (overpass-api.de). You can turn this off in More → Local data.',
     action: 'Look up online',
   },
 });
 
 const HEADING = Object.freeze({
   idle: 'Which store are you in?', locating: 'Finding your store', looking: 'Finding your store',
-  permission: 'Find your store automatically', consent: 'Is this a new store?',
+  permission: 'Find your store', consent: 'Look up nearby stores online?',
   choice: 'Which store are you in?', none: 'Which store are you in?', failed: 'Which store are you in?',
   unavailable: 'Which store are you in?',
 });
@@ -63,14 +63,18 @@ export function mount(root, services) {
     node.addEventListener('click', act);
     return node;
   };
+  function startLocation() {
+    services.requestLocation?.();
+    return detection.start();
+  }
   let disposePick = null;
   let pickKey = Symbol('none');
   let remembering = false;
 
   function pick(view) {
-    const store = view.store ?? null;
+    const store = view.searching ? null : view.store ?? null;
     const note = store ? sourceNote(view) : null;
-    const key = `${JSON.stringify(store)}|${note}|${store ? '' : headingFor(view)}`;
+    const key = `${JSON.stringify(store)}|${note}|${view.phase}|${headingFor(view)}`;
     if (key === pickKey) return;
     pickKey = key;
     disposePick?.();
@@ -125,15 +129,14 @@ export function mount(root, services) {
     const paragraph = text => box.append(make('p', text));
     const link = (text, act) => actions.append(button(text, act, 'checkout-link'));
     const chooseInstead = () => link('Choose a store', () => detection.openSearch());
-    const useLocation = () => link(COPY.permission.action, () => detection.start());
+    const useLocation = () => link(COPY.permission.action, startLocation);
 
     if (view.searching) {
-      title('Choose a store');
       if (view.options.length) box.append(optionList(view.options, 'Nearby stores'));
       const search = searchForm();
       box.append(search.form);
       if (['permission', 'unavailable'].includes(view.phase) || view.error?.code === 'offline') useLocation();
-      else if (['idle', 'ready', 'none', 'failed'].includes(view.phase)) link('Use my location', () => detection.start());
+      else if (['idle', 'ready', 'none', 'failed'].includes(view.phase)) link('Use my location', startLocation);
       link('Close', () => detection.closeSearch());
       box.append(actions);
       return box;
@@ -143,11 +146,14 @@ export function mount(root, services) {
       case 'permission':
       case 'consent': {
         const copy = COPY[view.phase];
-        title(copy.title);
+        if (view.store) title(copy.title);
+        if (!view.store && !view.error) box.classList.add('here-permission');
         paragraph(copy.body);
-        actions.append(button(copy.action, () => (view.phase === 'consent' ? detection.allowLookup() : detection.start()), 'here-primary'));
+        actions.append(button(copy.action, () => (view.phase === 'consent' ? detection.allowLookup() : startLocation()), 'here-primary'));
         chooseInstead();
-        if (view.phase === 'permission' && view.error?.code === 'denied') paragraph(COPY.permission.denied);
+        if (view.phase === 'permission' && view.error?.code === 'denied') {
+          box.querySelector('p').textContent = COPY.permission.denied;
+        }
         break;
       }
       case 'choice':
@@ -171,6 +177,15 @@ export function mount(root, services) {
         link('Choose a store instead', () => detection.openSearch());
     }
     box.append(actions);
+    if (!view.store && ['permission','consent','unavailable','none','failed'].includes(view.phase)) {
+      const quick = make('div', null, 'quick-picks');
+      quick.append(make('p', 'Or pick a category'));
+      for (const id of ['restaurant','grocery','gas','drugstore']) {
+        const item = detection.search(id).find(match => match.kind === 'category' && match.id === id);
+        if (item) quick.append(button(item.label, () => detection.select(item)));
+      }
+      box.append(quick);
+    }
     return box;
   }
 
@@ -209,6 +224,7 @@ export function mount(root, services) {
   }
 
   function render(view) {
+    if (services.askLocation && view.phase === 'idle') view = { ...view, phase: 'permission' };
     tools.replaceChildren();
     const text = STATUS[view.phase] ?? (view.phase === 'failed' ? view.error?.message : '');
     const status = make('p', text, 'here-status');
@@ -216,7 +232,7 @@ export function mount(root, services) {
     tools.append(status);
     const box = panel(view);
     if (box) tools.append(box);
-    const row = controls(view);
+    const row = view.searching ? null : controls(view);
     if (row) tools.append(row);
     pick(view);
     // Focus the search only when the panel is in the document and there is no nearby option to pick first.

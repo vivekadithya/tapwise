@@ -11,16 +11,24 @@ export function run(root) {
   return new Promise((resolve, reject) => {
     style.addEventListener('error', reject, { once: true });
     style.addEventListener('load', () => {
-      try { check(root); resolve(); } catch (error) { reject(error); }
+      check(root).then(resolve, reject);
     }, { once: true });
   });
 }
 
-function check(root) {
+async function check(root) {
   const base = demoServices();
   const confirm = text => expect(root.textContent.includes(text), `Expected "${text}"`);
-  const dispose = mount(root, { ...base, navigate() {} });
+  const dispose = mount(root, { ...base, navigate() {}, adapters: { ...base.adapters,
+    loadRakutenOffers: async () => ({ version: 1, checkedAt: base.clock.now(), offers: [{ merchant: 'CVS Pharmacy', rate: '5%' }] }),
+  } });
   confirm('Amex EveryDay'); confirm('Physical card'); confirm('$8.40');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const rakuten = root.querySelector('.checkout-rakuten a');
+  expect(rakuten?.getAttribute('href') === 'https://www.rakuten.com/in-store',
+    'Rakuten shortcut must open the official directory without any account or store parameters');
+  expect(rakuten.target === '_blank' && rakuten.relList.contains('noopener') && rakuten.relList.contains('noreferrer'),
+    'The directory must open separately without a referrer');
   expect(root.querySelector('.checkout-payment').getBoundingClientRect().bottom < innerHeight,
     'Recommendation must fit above the fold');
   const field = root.querySelector('input');

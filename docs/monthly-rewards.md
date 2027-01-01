@@ -1,0 +1,11 @@
+# Monthly rewards prototype
+
+Open Monthly rewards from More. Choose a local transaction-sync snapshot or paste its JSON. Imports are explicit and validated for the active shopper; the snapshot is held only in memory for that screen and discarded on leaving. The maximum input is 2 MB. This prototype has no live provider connection and does not store or upload snapshots. Use synthetic data for public demonstrations, tests and screenshots.
+
+Each posted USD transaction with an unambiguous card mapped to the active shopper uses the card catalog's unconditional, uncapped general rate as of its posted date. Refunds reduce estimates in their posted month. Unmapped cards and unavailable rates are counted separately. Each rewards program remains separate; cashback is displayed in cents. The calculation does not infer categories, merchant exclusions, caps, cycle bonuses, issuer rounding, transaction eligibility or actual rewards credited. Corrections and removals should be reflected in a replacement snapshot, not appended to an older one.
+
+Optional welcome progress uses entered dates, threshold and mapped net spend over that interval. It is an estimate, not a determination of eligible spend. A user may enter evidence of a credited welcome bonus, which applies only to that card and date range; the app labels it user-reported and does not verify it. The optional monthly credit disclosure accepts a program, whole points or cash cents, posting date and a short issuer source. It displays this user-reported record separately from estimates; TapWise does not verify it. No confirmed monthly rewards totals are inferred from a transaction feed or points balance. Verify issuer terms and credits separately. Inputs and results are not retained on leaving the screen.
+
+The local sync snapshot format and provider limitations are described by the transaction-sync prototype. No real enrollment is enabled by this feature. Integration and physical device checks remain subject to coordinator review.
+
+With at least one configured card, **Try synthetic demo** immediately calculates an example $100 transaction using the first card and selected month. The screen labels the result synthetic, clears the optional credit fields, and keeps the example in memory only. It does not read or modify personal transaction data.

@@ -98,7 +98,7 @@ export function run(root) {
     await until('Look up nearby stores online?');
     if (seen.lookups !== 0) throw new Error('A lookup ran before consent');
     if (!document.body.textContent.includes('OpenStreetMap (overpass-api.de)')) throw new Error('Consent must name the provider');
-    if (title() !== 'Is this a new store?' || root.querySelector('.fake-pick')) throw new Error('No pick may show before a store is known');
+    if (title() !== 'Look up nearby stores online?' || root.querySelector('.fake-pick')) throw new Error('No pick may show before a store is known');
     if (!fits()) throw new Error('Consent panel overflows at 375px');
     await click('Look up online');
     await until('Pick for synthetic-market');

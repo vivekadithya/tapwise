@@ -250,8 +250,8 @@ T26 revised the visit to automatic store detection. The saved-store flow built b
 
 ## T25 Personal release and regression audit
 
-- Model: Terra
-- Needs: T17 T24 T31
+- Model: GLM
+- Needs: T17 T24 T32 T34 T35
 - Owns: src/main.mjs docs/release.md
 - Stack: Node test runner, Playwright, real iPhone Safari and installed web app
 - Build: Wire both accepted registrations into the production entry point. Rebuild and test a clean installation, upgrade, offline recovery, data backup and reset. Inspect mobile layouts and network traffic. Run a synthetic day from store arrival through purchase, offer expiry, and a travel bonus. Document setup, source refresh duties, operational limitations, measured cost and rollback. Return regressions to the file owner for correction and retest. Follow the milestone scenarios in order using a fresh profile and a prior-version fixture. Isolate failures to one feature before requesting changes.
@@ -317,3 +317,43 @@ T26 revised the visit to automatic store detection. The saved-store flow built b
 - Build: Let a shopper attach an offer to a merchant that was detected but never saved. Offer saved stores first, then reviewed brands and the detected store. Keep the merchant ID identical to the one detection produces so eligibility matches.
 - Pass: An offer for a detected store applies to its pick and to the redemption checklist. Existing saved-store offers are unchanged. An unknown merchant still needs a saved store. No offer is activated by detection.
 - Test: `node --test tests/T31/*.test.mjs`
+
+## T32 Publish and verify the checkout offer snapshot path
+
+- Model: GLM
+- Needs: T31
+- Owns: .github/workflows/pages.yml tools/rakuten-page.mjs tools/rakuten_refresh.py src/checkout/rakuten.mjs public/sw.js docs/rakuten-release.md
+- Stack: Python 3, Node 22, Playwright, Firebat cron, GitHub Pages, synthetic JSON
+- Build: Review the existing Firebat job and anonymous pagination. Use one browser session per scheduled scan and keep live experimental crawling on Firebat. Review deduplication and merchant matching, preserve last good data, and distinguish partial coverage and stale data. Verify a static delivery path on the existing HTTPS origin using a synthetic snapshot. Keep the public production build free of real financial data and secrets. Do not mirror or publish live scraped Rakuten data where source terms do not permit it. Document how to replace the source with an authorized feed, disable the job and roll back the frontend.
+- Pass: Verify the existing cron entry and its output or record why recurring execution is unverified. Test match, unrelated store, wrong merchant variant, stale, malformed, pagination failure, offline and ambiguous rate. The card pick remains available. Observe one explicit activation link only for a current positive match. No credential, account state, activation request or personal coordinates cross the public feed boundary. Demonstrate that Pages can consume a fixture without stale service worker data and document the live feed gate.
+- Test: `node --test tests/T32/*.test.mjs`
+
+## T33 Prototype private read-only transaction sync
+
+- Model: GLM
+- Needs: T03
+- Owns: src/transaction-sync/ jobs/transactions/ docs/transaction-sync.md
+- Stack: Node 22, documented provider API, private local storage, fixtures, node:test
+- Build: Recheck Plaid Trial eligibility and bank coverage. Prototype with the provider sandbox or synthetic responses. Define a documented boundary for account mapping, posted transactions, modifications, removals, reconnect and sync cursor. Make sync private to Firebat or the device, with a clear reconnect status. Keep production credentials out of GitHub and the PWA. Record cost and coverage by provider. Leave real enrollment behind a deliberate user authorization and use a paid provider only with spending approval.
+- Pass: Test duplicate and retried pages, transaction removal or correction, two shoppers, ambiguous card mapping, provider outage, and reconnect. Commit the cursor only after preserving the corresponding data. Prove all personal data stays outside static files, logs and fixtures. Document live connection blockers without claiming verified bank coverage.
+- Test: `node --test tests/T33/*.test.mjs`
+
+## T34 Track monthly points and bonus progress
+
+- Model: GLM
+- Needs: T33 T06 T16
+- Owns: src/monthly-rewards/ docs/monthly-rewards.md
+- Stack: Browser ES modules, existing catalog, Node fixtures, Playwright
+- Build: Reuse earning rules with the T33 transaction seam. Group by shopper, period and rewards program. Use confirmed categories and verified terms when available and show uncertainty when merchant codes, caps, cycle bonus, or rules are unknown. Add a compact monthly view through an existing feature registration seam. Track welcome bonus progress with explicit dates, threshold and terms. Support optional evidence that explicitly states credited rewards. Keep PDF upload optional, and avoid adding a mail integration unless actionable reward data is verified and access is authorized.
+- Pass: Show program-specific estimates without adding points across programs. Compare with confirmed issuer activity when available and leave unverified bonuses unconfirmed. Cover a refund, duplicate or corrected transaction, cross-cycle posting, shared issuer point balances, Costco cash back, and ambiguous base or bonus attribution. The workflow works with synthetic sync and needs no monthly upload.
+- Test: `node --test tests/T34/*.test.mjs`
+
+## T35 Verify the travel bonus source and alert gates
+
+- Model: GLM
+- Needs: T24
+- Owns: jobs/bonuses/ docs/trips.md
+- Stack: Existing Node feed adapter, iOS Shortcuts, synthetic and permitted public inputs
+- Build: Review the existing manual import and refresh job. Verify a free permitted public machine-readable source before enabling recurring retrieval. If none is verified, exercise the existing flow with fixtures and document the coverage gap. Keep offer terms, timestamp and provenance. Keep watchlists private. Verify any phone-only checks during T25 with access to the device.
+- Pass: A supported bonus surfaces once, an amended rate can trigger a new notice, and an expired or stale item gives no actionable recommendation. Record whether a live source is authorized, reachable and successfully checked. No automated points transfer or silent dependency on a paid source.
+- Test: `node --test tests/T35/*.test.mjs`

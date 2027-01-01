@@ -1,3 +1,5 @@
+import { directory, findRakutenOffer, loadRakutenOffers } from './rakuten.mjs';
+import { artwork, icon } from '../shell/art.mjs';
 import { parseAmount } from './amount.mjs';
 
 const dollars = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
@@ -42,18 +44,24 @@ export function mount(root, services) {
   const intro = make('div', null, 'checkout-intro');
   const storeRow = make('div', null, 'checkout-store');
   const hasStore = Boolean(services.store);
+  const kicker = make('p', hasStore ? 'At checkout' : 'Nearby', 'checkout-kicker');
   const chooser = () => (typeof services.changeStore === 'function' ? services.changeStore() : services.navigate('places'));
   if (hasStore) {
     const change = make('button', services.changeLabel ?? 'Change store', 'checkout-link');
     change.type = 'button';
     change.addEventListener('click', chooser);
-    storeRow.append(make('h1', services.store.label), change);
+    storeRow.append(make('h1', services.store.label));
+    kicker.append(change);
   } else {
     storeRow.append(make('h1', services.heading ?? 'Choose a store'));
   }
-  intro.append(make('p', 'AT CHECKOUT', 'checkout-kicker'), storeRow);
+  kicker.prepend(icon(doc, 'pin'));
+  intro.append(kicker, storeRow);
   if (hasStore && services.note) intro.append(make('p', services.note, 'checkout-note'));
-  if (services.tools) intro.append(services.tools);
+  const storeOptions = make('details', null, 'checkout-details store-options');
+  storeOptions.append(make('summary', 'Store options'));
+  const optionsOnly = hasStore && services.tools?.querySelector('.here-tools') && !services.tools.querySelector('.here-panel');
+  if (services.tools) (optionsOnly ? storeOptions : intro).append(services.tools);
   const results = make('div');
   results.setAttribute('aria-live', 'polite');
   const amountForm = make('form', null, 'checkout-form');
@@ -69,9 +77,33 @@ export function mount(root, services) {
   const error = make('p', null, 'checkout-error');
   error.setAttribute('role', 'alert');
   formRow.append(label, submit);
-  amountForm.append(formRow, error);
+  amountForm.append(formRow);
   amountForm.hidden = !hasStore;
-  page.append(top, intro, results, amountForm);
+  const amount = make('details', null, 'checkout-details');
+  amount.append(make('summary', 'Enter purchase amount'), amountForm);
+  amount.hidden = !hasStore;
+  page.append(top, intro, results, amount, error, storeOptions);
+  if (hasStore && !services.privateMode) {
+    const load = services.adapters?.loadRakutenOffers ?? loadRakutenOffers;
+    Promise.resolve().then(load).then(snapshot => {
+      if (!page.isConnected) return;
+      const offer = findRakutenOffer(snapshot, services.store, services.clock.now());
+      if (!offer) return;
+      const lead = make('aside', null, 'checkout-rakuten checkout-panel');
+      lead.append(make('strong', 'Rakuten · ' + offer.rate + ' advertised in store'));
+      lead.append(make('p', 'Verify this location and activate before paying.'));
+      const action = make('a', 'Open Rakuten to activate ↗', 'checkout-link');
+      action.href = directory;
+      action.target = '_blank';
+      action.rel = 'noopener noreferrer';
+      lead.append(action);
+      results.after(lead);
+    }).catch(() => { /* An unavailable directory never changes the card recommendation. */ });
+  }
+  storeOptions.hidden = !optionsOnly;
+  if (optionsOnly && services.store.confidence !== 'confirmed') {
+    storeOptions.open = true;
+  }
   root.replaceChildren(page);
 
   const cardName = id => services.cardLabel(id) || 'Selected card';
@@ -97,14 +129,15 @@ export function mount(root, services) {
     results.append(panel);
   }
 
+  const explanation = make('details', null, 'checkout-details breakdown');
   function detail(title, rows) {
     if (!rows.length) return;
-    const section = make('details', null, 'checkout-details');
-    section.append(make('summary', title));
+    const section = make('section');
+    section.append(make('strong', title));
     const list = make('ul');
     for (const row of rows) list.append(make('li', row));
     section.append(list);
-    results.append(section);
+    explanation.append(section);
   }
 
   function render() {
@@ -115,6 +148,7 @@ export function mount(root, services) {
     const cents = parseAmount(field.value);
     const pick = services.calculators.pick(cents);
     const offline = services.adapters?.online?.() === false;
+    if (results.contains(storeOptions)) results.after(storeOptions);
     results.replaceChildren();
     if (offline) results.append(make('p', 'Offline · Check offer terms before paying.', 'checkout-notice'));
     if (services.privateMode) {
@@ -138,8 +172,27 @@ export function mount(root, services) {
     const estimate = make('div', null, 'checkout-estimate');
     estimate.append(make('span', pick.perDollar ? 'Estimated per $1' : 'Estimated rewards'),
       make('strong', pick.estimatedCents == null ? 'Unavailable' : dollars(pick.estimatedCents)));
-    card.append(make('p', 'RECOMMENDED CARD', 'checkout-kicker'), name, badge, estimate);
-    results.append(card, make('p', pick.reason, 'checkout-reason'));
+    const art = artwork(doc, services.productId?.(pick.cardId));
+    const head = make('div', null, 'pick-head');
+    head.append(make('p', 'Best card', 'checkout-kicker'), badge);
+    const base = pick.rewards?.find(reward => !reward.offerId && reward.source !== 'rakuten');
+    const rate = make('div', null, 'pick-rate');
+    if (base && pick.perDollar) {
+      const units = base.units.numerator / base.units.denominator;
+      const cash = base.currency === 'cashback-cents';
+      rate.append(make('strong', Number(units.toFixed(3)) + (cash ? '%' : '×')),
+        make('span', cash ? 'cash back' : (currency[base.currency] ?? 'points')));
+    }
+    card.append(art, head, name, rate);
+    if (!pick.perDollar || !base) card.append(estimate);
+    explanation.replaceChildren(make('summary', 'Why this card?'));
+    if (pick.perDollar && base) explanation.append(estimate);
+    const cap = pick.conditions?.find(note => note.includes('capped earn rate'));
+    const reason = cap && pick.reason === 'Highest confirmed reward value.'
+      ? (cap.startsWith('Enter') ? 'Enter the purchase amount to check the bonus rate.'
+        : 'Using the base rate until you confirm remaining spend in Cards.')
+      : pick.reason;
+    results.append(card, make('p', reason, 'checkout-reason'));
     const flags = new Set(pick.uncertaintyFlags ?? []);
     // A detected store knows neither its payment methods nor its networks. One line covers both.
     if (flags.has('method-acceptance-unknown') && flags.has('network-acceptance-unknown')) {
@@ -172,6 +225,10 @@ export function mount(root, services) {
       ...(pick.conditionalOffers ?? []).map(offer => offer.thresholdCents
         ? `${cardName(offer.cardId)} · ${dollars(offer.thresholdCents)} minimum · ${offer.reason}`
         : offer.reason)])]);
+    if (optionsOnly && services.store.confidence !== 'confirmed') {
+      results.append(storeOptions);
+    }
+    results.append(explanation);
     if (services.adapters?.record) {
       const button = make('button', 'Record this payment', 'checkout-link');
       button.type = 'button';
@@ -181,6 +238,7 @@ export function mount(root, services) {
           error.textContent = 'The payment was not recorded. Try again.';
         });
       });
+      button.classList.add('record-payment');
       results.append(button);
     }
   }
