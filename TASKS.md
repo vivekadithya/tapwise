@@ -2,6 +2,8 @@
 
 Read AGENTS.md and CONTRACT.md before taking a task. All work orders start unassigned. Each Test line is the focused command, followed by the mandatory acceptance gate in AGENTS.md. Every task also owns its matching tests directory. Paths are relative to this project.
 
+T26 revised the visit to automatic store detection. The saved-store flow built by T07, T09 and T12 stays as the manual fallback and its tests remain in force. T27–T30 make detection the default first screen.
+
 ## T01 Foundation and shared interfaces
 
 - Model: Terra
@@ -249,9 +251,69 @@ Read AGENTS.md and CONTRACT.md before taking a task. All work orders start unass
 ## T25 Personal release and regression audit
 
 - Model: Terra
-- Needs: T17 T24
+- Needs: T17 T24 T31
 - Owns: src/main.mjs docs/release.md
 - Stack: Node test runner, Playwright, real iPhone Safari and installed web app
 - Build: Wire both accepted registrations into the production entry point. Rebuild and test a clean installation, upgrade, offline recovery, data backup and reset. Inspect mobile layouts and network traffic. Run a synthetic day from store arrival through purchase, offer expiry, and a travel bonus. Document setup, source refresh duties, operational limitations, measured cost and rollback. Return regressions to the file owner for correction and retest. Follow the milestone scenarios in order using a fresh profile and a prior-version fixture. Isolate failures to one feature before requesting changes.
 - Pass: All required suites and physical checkpoints pass. No account data in static artifacts, telemetry, logs or public feeds. Confirm $0 incremental operation, accessible launch, offline pick, file replacement, alert deduplication and recovery on storage loss. List any conditional integration as unavailable until actually proven. Do not mark unresolved required scope complete.
 - Test: `node --test tests/T25/*.test.mjs`
+
+## T26 Contract and work orders for automatic store detection
+
+- Model: GLM
+- Needs: -
+- Owns: CONTRACT.md TASKS.md
+- Stack: Markdown, node:test
+- Build: Revise the visit definition, location rules, lookup disclosure, detection records and seams in CONTRACT.md, and add reference cases with synthetic positions. Add work orders T27–T31 and make T25 depend on the new integration. Keep the saved-store flow as the manual fallback.
+- Pass: `python3 plan.py` validates every order. A test reads the contract and confirms that it no longer limits location to a user-initiated search, names the single lookup provider and what it sends, lists the three ordered sources, forbids storing a fix, and defines the detection interfaces.
+- Test: `node --test tests/T26/*.test.mjs`
+
+## T27 Place identification engine
+
+- Model: GLM
+- Needs: T26
+- Owns: src/detect/engine/
+- Stack: Pure ES modules, node:test
+- Build: Implement distance to points and footprints, a bounded `locate` over an injected Geolocation provider, a reviewed brand directory with canonical merchant IDs, categories and name aliases for the catalog's excluded grocery merchants, Costco, Sam's Club, BJ's, their fuel desks and Marriott Bonvoy brands, `identify(place)` from name, brand, type and footprint, `decide(fix, {remembered, nearby})` and `toStore(candidate)`. Use no clock, network or storage.
+- Pass: A standalone store containing the fix matches. Two businesses 14 m apart produce a choice. A pharmacy or restaurant inside another merchant produces a choice and, when chosen, uses the host merchant and an unconfirmed category. A sub-store of the same brand keeps the brand's identity. Fuel keeps its gas category. A remembered place within its radius matches without a lookup. Denied, unavailable and timed-out location are distinct errors. The transient Store has no coordinates and a stable ID.
+- Test: `node --test tests/T27/*.test.mjs`
+
+## T28 OpenStreetMap nearby lookup
+
+- Model: GLM
+- Needs: T27
+- Owns: src/detect/osm/
+- Stack: ES modules, fetch, AbortController, Overpass QL, node:test
+- Build: Build `nearbyPlaces(fix, options)` as one POST to the Overpass API for shops, dining, fuel, pharmacies, lodging, transit, charging and branded businesses. Round coordinates to five decimals. Bound the radius to 150–300 m by accuracy. Abort on a timeout, cap response size and element count, and return point and footprint shapes without identity decisions. Keep a short in-memory cache per rounded position and allow one request per five seconds. Type every failure. No live network in tests.
+- Pass: Fixtures for node, way and relation shapes. The request carries only position and radius. Cover rounding, abort and timeout, rate limit, server error, HTML and malformed bodies, oversize and empty results. A repeated call within the cache window makes no second request. Consent is decided outside this module.
+- Test: `node --test tests/T28/*.test.mjs`
+
+## T29 Automatic checkout screen
+
+- Model: GLM
+- Needs: T27 T28
+- Owns: src/here/
+- Stack: Browser ES modules, HTML, CSS, Playwright
+- Build: Build the first screen and its controller: onboarding for location, the lookup consent that names OpenStreetMap and what is sent, status messages, a one-tap chooser for ambiguous places, a correction from the store title, an offline manual search across saved stores, reviewed brands and categories, category confirmation, and an action to remember the current store. Render the pick through an injected `renderPick`. Accept injected geolocation, lookup, storage and timers.
+- Pass: A match shows the pick without a tap. A choice shows candidates and no pick until one is chosen. Denied permission, declined consent, a failed lookup, offline and no result each leave manual search. Untrusted names render as text. Status changes are announced. Layout and focus hold at 375px and 430px with large text.
+- Test: `node --test tests/T29/*.test.mjs`
+
+## T30 Integrate automatic detection
+
+- Model: GLM
+- Needs: T29 T12
+- Owns: src/integration/core/ src/checkout/ src/places/ docs/first-visit.md README.md
+- Stack: Browser ES modules, Playwright, Node, static build
+- Build: Make detection the default first screen with the real repository. Persist the lookup setting per installation and offer it on Local data. Fall back to the last chosen store when detection is unavailable. Let the checkout title show the source and distance and open the correction. Save a detected store without coordinates when a payment is recorded, and with coordinates when the shopper remembers it. Update the saved-stores copy and the first-visit document with setup, permissions, disclosure and fallbacks.
+- Pass: In the built app, an emulated fix with an intercepted lookup shows the right pick without selecting a store. An ambiguous result asks. A denied permission keeps manual search and the last store. An offline opening with a remembered place matches. Recording a payment keeps history working. Coordinates appear in shopper state only after remembering. `npm run build` passes and the screens fit 375px and 430px.
+- Test: `node --test tests/T30/*.test.mjs`
+
+## T31 Attach offers to detected merchants
+
+- Model: GLM
+- Needs: T30 T14
+- Owns: src/offers-ui/
+- Stack: Browser ES modules, HTML, Playwright
+- Build: Let a shopper attach an offer to a merchant that was detected but never saved. Offer saved stores first, then reviewed brands and the detected store. Keep the merchant ID identical to the one detection produces so eligibility matches.
+- Pass: An offer for a detected store applies to its pick and to the redemption checklist. Existing saved-store offers are unchanged. An unknown merchant still needs a saved store. No offer is activated by detection.
+- Test: `node --test tests/T31/*.test.mjs`

@@ -1,5 +1,6 @@
 import { parseAmount } from '../checkout/amount.mjs';
 import { validateRecord } from '../contracts/index.mjs';
+import { MERCHANTS } from '../detect/engine/index.mjs';
 
 export const rakutenUrl = 'https://www.rakuten.com/in-store';
 const issuers = { amex: 'https://global.americanexpress.com/offers/eligible', chase: 'https://www.chase.com/personal/merchant-offers',
@@ -8,6 +9,24 @@ const wholeNumber = value => {
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) throw new Error('Enter whole uses remaining.');
   return Number(value);
 };
+
+const reviewedNames = new Map(MERCHANTS.map(({ id, label, aliases }) => [id, label ?? aliases[0]]));
+
+/** Keep saved names and canonical merchant IDs shared by checkout and history. */
+export function merchantOptions(stores, detectedMerchant, existingId) {
+  const saved = new Map();
+  for (const store of stores) if (!saved.has(store.merchantId)) saved.set(store.merchantId, store.label);
+  const detectedId = detectedMerchant?.merchantId;
+  const detectedLabel = reviewedNames.get(detectedId);
+  const brands = [...reviewedNames].filter(([id]) => !saved.has(id) && id !== detectedId);
+  brands.sort(([, a], [, b]) => a.localeCompare(b, 'en'));
+  const options = [...saved, ...brands];
+  if (detectedLabel && !saved.has(detectedId)) {
+    options.push([detectedId, `${detectedMerchant.label || detectedLabel} · Detected at checkout`]);
+  }
+  if (existingId && !options.some(([id]) => id === existingId)) options.push([existingId, existingId]);
+  return options;
+}
 
 export function offerRecord(draft, shopperId, now) {
   const value = parseAmount(draft.value);
@@ -19,7 +38,7 @@ export function offerRecord(draft, shopperId, now) {
   if (!Number.isFinite(+end) || +end <= Date.parse(now)) throw new Error('Choose an expiry today or later.');
   const expires = end.toISOString();
   const cap = parseAmount(draft.cap);
-  if (!draft.cardId || !draft.merchantId) throw new Error('Choose a saved store and an eligible card.');
+  if (!draft.cardId || !draft.merchantId) throw new Error('Choose a merchant and an eligible card.');
   return validateRecord('Offer', {
     version: 1, id: draft.id, source: draft.source, sourceOfferId: draft.sourceOfferId ?? draft.id, shopperId,
     eligibleCardIds: [draft.cardId], merchantId: draft.merchantId, channel: draft.channel,
@@ -35,7 +54,7 @@ export function offerRecord(draft, shopperId, now) {
 }
 
 /** Manual confirmation, makes one revision-checked edit and never activates an offer externally. */
-export function mount(root, { repository, shopperId, clock, catalog, adapters = {} }) {
+export function mount(root, { repository, shopperId, clock, catalog, detectedMerchant, adapters = {} }) {
   const doc = root.ownerDocument;
   const make = (tag, text, target) => {
     const node = doc.createElement(tag);
@@ -80,7 +99,7 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters = 
     const { state } = snapshot;
     const { products } = catalog(clock.now());
     const label = id => products.find(product => product.productId === state.profile?.cards.find(card => card.cardId === id)?.productId)?.label ?? 'Card';
-    const storeName = id => state.stores.find(store => store.merchantId === id)?.label ?? id;
+    const storeName = id => state.stores.find(store => store.merchantId === id)?.label ?? reviewedNames.get(id) ?? id;
     list.replaceChildren();
     if (!state.offers.length) make('p', 'No saved offers.', list);
     const query = filter.value.toLowerCase();
@@ -91,7 +110,7 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters = 
       button('Edit', item, () => editor(offer));
     }
     function editor(existing) {
-      const branches = [...new Map(state.stores.map(store => [store.merchantId, store])).values()];
+      const merchants = merchantOptions(state.stores, detectedMerchant, existing?.merchantId);
       const form = make('form');
       function field(text, type, value) {
         const wrap = make('label', text, form);
@@ -108,7 +127,11 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters = 
         if (value != null) element.value = value;
         return element;
       }
-      const merchant = select('Merchant', branches.map(store => [store.merchantId, store.label]), existing?.merchantId);
+      const detectedId = detectedMerchant?.merchantId;
+      const currentId = merchants.some(([id]) => id === detectedId) ? detectedId : null;
+      const merchant = select('Merchant', [['', 'Choose a merchant'], ...merchants],
+        existing?.merchantId ?? currentId ?? state.stores[0]?.merchantId);
+      if (detectedId && !currentId) make('p', 'Remember this store at checkout before attaching an offer to it.', form);
       const card = select('Eligible card', (state.profile?.cards ?? []).map(card => [card.cardId, label(card.cardId)]), existing?.eligibleCardIds[0]);
       const source = select('Source', [['amex','Amex'], ['chase','Chase'], ['citi','Citi'], ['wells-fargo','Wells Fargo'], ['rakuten','Rakuten'], ['manual','Other']], existing?.source);
       if (existing && !source.value) {

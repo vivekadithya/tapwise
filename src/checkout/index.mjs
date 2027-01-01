@@ -24,6 +24,12 @@ function entry(doc, element, text, className) {
 /**
  * The host supplies store, clock.now(), calculators.pick(cents), cardLabel(id),
  * navigate('places'), and optional adapters for refresh, record, and connectivity.
+ *
+ * For automatic detection the host may also pass:
+ * - store: null, with `heading`, while the store is still unknown. No pick is rendered then.
+ * - note: a short line under the store name, such as its source and distance.
+ * - tools: a node to show between the store name and the pick, such as a chooser or category control.
+ * - changeStore: called instead of navigating when the shopper corrects the store; changeLabel names the button.
  */
 export function mount(root, services) {
   const doc = root.ownerDocument;
@@ -35,11 +41,19 @@ export function mount(root, services) {
   if (services.preview) top.append(make('span', 'Demo', 'checkout-tag'));
   const intro = make('div', null, 'checkout-intro');
   const storeRow = make('div', null, 'checkout-store');
-  const change = make('button', 'Change store', 'checkout-link');
-  change.type = 'button';
-  change.addEventListener('click', () => services.navigate('places'));
-  storeRow.append(make('h1', services.store.label), change);
+  const hasStore = Boolean(services.store);
+  const chooser = () => (typeof services.changeStore === 'function' ? services.changeStore() : services.navigate('places'));
+  if (hasStore) {
+    const change = make('button', services.changeLabel ?? 'Change store', 'checkout-link');
+    change.type = 'button';
+    change.addEventListener('click', chooser);
+    storeRow.append(make('h1', services.store.label), change);
+  } else {
+    storeRow.append(make('h1', services.heading ?? 'Choose a store'));
+  }
   intro.append(make('p', 'AT CHECKOUT', 'checkout-kicker'), storeRow);
+  if (hasStore && services.note) intro.append(make('p', services.note, 'checkout-note'));
+  if (services.tools) intro.append(services.tools);
   const results = make('div');
   results.setAttribute('aria-live', 'polite');
   const amountForm = make('form', null, 'checkout-form');
@@ -56,6 +70,7 @@ export function mount(root, services) {
   error.setAttribute('role', 'alert');
   formRow.append(label, submit);
   amountForm.append(formRow, error);
+  amountForm.hidden = !hasStore;
   page.append(top, intro, results, amountForm);
   root.replaceChildren(page);
 
@@ -93,6 +108,10 @@ export function mount(root, services) {
   }
 
   function render() {
+    if (!services.store) {
+      results.replaceChildren();
+      return;
+    }
     const cents = parseAmount(field.value);
     const pick = services.calculators.pick(cents);
     const offline = services.adapters?.online?.() === false;
@@ -104,7 +123,7 @@ export function mount(root, services) {
       return;
     }
     if (!pick.cardId) {
-      stateMessage(pick.reason + ' ' + (pick.recoveryAction ?? ''), 'Choose store', () => services.navigate('places'));
+      stateMessage(pick.reason + ' ' + (pick.recoveryAction ?? ''), 'Choose store', chooser);
       return;
     }
     if (Date.parse(pick.validUntil) <= Date.parse(services.clock.now())) {
@@ -121,7 +140,14 @@ export function mount(root, services) {
       make('strong', pick.estimatedCents == null ? 'Unavailable' : dollars(pick.estimatedCents)));
     card.append(make('p', 'RECOMMENDED CARD', 'checkout-kicker'), name, badge, estimate);
     results.append(card, make('p', pick.reason, 'checkout-reason'));
-    for (const flag of pick.uncertaintyFlags ?? []) {
+    const flags = new Set(pick.uncertaintyFlags ?? []);
+    // A detected store knows neither its payment methods nor its networks. One line covers both.
+    if (flags.has('method-acceptance-unknown') && flags.has('network-acceptance-unknown')) {
+      results.append(make('p', 'Check that the store takes this card and payment method before you pay.', 'checkout-notice'));
+      flags.delete('method-acceptance-unknown');
+      flags.delete('network-acceptance-unknown');
+    }
+    for (const flag of flags) {
       if (cautions[flag]) results.append(make('p', cautions[flag], 'checkout-notice'));
     }
     if ((pick.rewards ?? []).some(reward => reward.source === 'rakuten')) {
@@ -149,7 +175,12 @@ export function mount(root, services) {
     if (services.adapters?.record) {
       const button = make('button', 'Record this payment', 'checkout-link');
       button.type = 'button';
-      button.addEventListener('click', () => services.adapters.record({ pick, cents }));
+      button.addEventListener('click', () => {
+        // The host may save the store first. A failure there is shown, not thrown, from this click.
+        Promise.resolve(services.adapters.record({ pick, cents })).catch(() => {
+          error.textContent = 'The payment was not recorded. Try again.';
+        });
+      });
       results.append(button);
     }
   }

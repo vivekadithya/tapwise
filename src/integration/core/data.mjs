@@ -1,5 +1,6 @@
-/** Local backup tools. A preview or file selection never changes shopper data. */
-export function mountData(root, { repository, shopperId }) {
+/** Local backup tools. A preview or file selection never changes shopper data.
+ * adapters.getLookup() and adapters.setLookup(allowed) manage the installation-wide online store lookup setting. */
+export function mountData(root, { repository, shopperId, adapters = {} }) {
   const doc = root.ownerDocument;
   const view = doc.defaultView;
   const make = (tag, text, parent) => {
@@ -12,6 +13,13 @@ export function mountData(root, { repository, shopperId }) {
   panel.className = 'checkout places wallet';
   make('h1', 'Local data', panel);
   make('p', 'Backups include this shopper’s cards, stores, offers, history and travel goals. Keep them in a private location.', panel);
+  const lookupLabel = make('label', null, panel);
+  const lookupBox = make('input', null, lookupLabel);
+  lookupBox.type = 'checkbox';
+  lookupLabel.append(' Online store lookup (OpenStreetMap)');
+  make('p', 'When enabled, and no remembered place matches, TapWise sends your current coordinates to OpenStreetMap (overpass-api.de) to identify nearby stores. TapWise keeps nothing.', panel);
+  lookupBox.checked = adapters.getLookup?.() === true;
+  lookupBox.addEventListener('change', () => adapters.setLookup?.(lookupBox.checked));
   const exportButton = make('button', 'Export shopper backup', panel);
   const label = make('label', 'Open a shopper backup', panel);
   const file = make('input', null, label);

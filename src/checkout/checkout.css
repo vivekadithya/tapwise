@@ -14,6 +14,7 @@
 .checkout-tag, .checkout-payment { border-radius: 999px; font-weight: 720; font-size: 13px; padding: 6px 11px; }
 .checkout-tag { color: #385748; background: #e3eee6; }
 .checkout-intro { margin-block: 24px 15px; }
+.checkout-note { margin: 10px 0 0; font-size: 13px; color: var(--quiet); }
 .checkout-kicker { font-size: 11px; letter-spacing: .15em; font-weight: 780; margin: 0 0 6px; }
 .checkout h1 { margin: 0; font-size: 35px; letter-spacing: -.06em; line-height: 1.08; overflow-wrap: anywhere; }
 .checkout button { font: inherit; cursor: pointer; }

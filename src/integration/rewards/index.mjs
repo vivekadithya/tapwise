@@ -6,7 +6,7 @@ import { mount as mountHistory } from '../../history/index.mjs';
 export function registerRewards({ routes, navigation, services }) {
   let capture;
   navigation.push(['offers', 'Offers'], ['offer-import', 'Import'], ['history', 'History']);
-  routes.offers = root => mountOffers(root, { ...services, adapters: { discover } });
+  routes.offers = root => mountOffers(root, { ...services, detectedMerchant: services.adapters.detectedMerchant?.(), adapters: { discover } });
   routes['offer-import'] = root => mountImport(root, services);
   routes.history = root => {
     const checkout = capture;

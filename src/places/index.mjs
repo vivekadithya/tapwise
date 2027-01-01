@@ -1,12 +1,11 @@
+import { CATEGORIES } from '../detect/engine/categories.mjs';
 import { validateRecord } from '../contracts/index.mjs';
 import { resolveStore } from './resolve.mjs';
 
 export { resolveStore } from './resolve.mjs';
 
-const categories = {
-  general: 'General', drugstore: 'Drugstore', grocery: 'Grocery', warehouse: 'Warehouse',
-  gas: 'Gas', restaurant: 'Dining', travel: 'Travel',
-};
+// The same categories automatic detection uses, so a saved store and a detected store rank alike.
+const categories = Object.fromEntries(CATEGORIES.map(category => [category.id, category.label]));
 
 const methods = { applePay: 'Apple Pay', physical: 'Physical card' };
 const networks = { visa: 'Visa', amex: 'American Express', mastercard: 'Mastercard', discover: 'Discover' };
@@ -200,7 +199,9 @@ export function mount(root, { shopperId, repository, adapters }) {
     message.textContent = 'Showing all saved stores.';
     render();
   }));
-  page.append(make('h1', 'Saved stores'), search, category, tools, message, items, editor);
+  page.append(make('h1', 'Saved stores'),
+    make('p', 'A store remembered with its location is found automatically when you open TapWise. Use “Remember this store here” on the checkout screen, or add one by hand.'),
+    search, category, tools, message, items, editor);
   root.replaceChildren(page);
   search.addEventListener('input', render);
   category.addEventListener('change', render);

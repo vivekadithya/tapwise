@@ -6,6 +6,11 @@ import { mount as mountWallet } from '../../wallet/index.mjs';
 import { mount as mountPlaces } from '../../places/index.mjs';
 import { mount as mountCheckout } from '../../checkout/index.mjs';
 import { mount as mountArrival } from '../../snapshot/index.mjs';
+import { nearbyPlaces } from '../../detect/osm/index.mjs';
+import { validateRecord } from '../../contracts/index.mjs';
+import { createDetection } from '../../here/controller.mjs';
+import { mount as mountHere } from '../../here/index.mjs';
+import { fallbackStore, readLookup, withSavedStore, withoutLocation, writeLookup } from './detection.mjs';
 import { mountData } from './data.mjs';
 
 const blankRegistry = () => ({ selected: 'shopper-1', ids: ['shopper-1'] });
@@ -20,7 +25,6 @@ function readRegistry(storage, key) {
 
 const invalidRoute = {
   cards: ['Add your cards', 'Choose the cards you can pay with and set point values for recommendations.'],
-  stores: ['Choose a store', 'Add or select a saved branch to get a card recommendation.'],
 };
 
 function node(doc, tag, text, target) {
@@ -40,7 +44,9 @@ export function evaluateCheckout(state, store, now, cents, preferences = {}) {
 }
 
 export async function startCore(root, features = [], { clock = { now: () => new Date().toISOString() },
-  repo, storage = root.ownerDocument.defaultView.localStorage, key = 'tapwise.household' } = {}) {
+  repo, storage = root.ownerDocument.defaultView.localStorage, key = 'tapwise.household',
+  geolocation, lookup, online: connectivity,
+} = {}) {
   const doc = root.ownerDocument;
   const view = doc.defaultView;
   const timezone = new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -59,6 +65,8 @@ export async function startCore(root, features = [], { clock = { now: () => new 
   let generation = 0;
   let shopperId = registry.selected;
   let registryBusy = false;
+  // A store the shopper just picked on the Saved stores screen. It is shown as chosen, not detected.
+  let pendingSelection = null;
 
   const saveRegistry = () => storage.setItem(key, JSON.stringify(registry));
   const storeKey = () => `${key}.store.${shopperId}`;
@@ -80,14 +88,17 @@ export async function startCore(root, features = [], { clock = { now: () => new 
     disposeShell?.();
     const activeShopper = shopperId;
     const routes = {};
-    const services = { shopperId: activeShopper, repository, clock, catalog, adapters: {} };
+    const services = { shopperId: activeShopper, repository, clock, catalog, adapters: { geolocation, lookup, online: connectivity } };
+    let detectedMerchant = null;
+    services.adapters.detectedMerchant = () => detectedMerchant;
     const navigation = [['data', 'Local data']];
+    const online = () => services.adapters.online?.() ?? view.navigator.onLine;
 
     function fromState(host, callback) {
       let canceled = false, inner;
       host.replaceChildren(node(doc, 'p', 'Loading local data…'));
       repository.read(activeShopper).then(data => {
-        if (!canceled) inner = callback(data.state);
+        if (!canceled) inner = callback(data.state, data.revision);
       }).catch(() => {
         if (!canceled) host.replaceChildren(node(doc, 'p', 'Local data could not be loaded. Try reopening this screen.'));
       });
@@ -106,28 +117,65 @@ export async function startCore(root, features = [], { clock = { now: () => new 
       return () => section.remove();
     }
 
-    routes.checkout = (host, shellServices) => fromState(host, state => {
+    routes.checkout = (host, shellServices) => fromState(host, (state, revision) => {
       const go = shellServices.navigate;
       if (!state.profile?.cards.some(card => card.enabled && card.methods.length)) return empty(host, 'cards', go);
-      const activeStore = storage.getItem(storeKey());
-      const store = state.stores.find(branch => branch.storeId === activeStore)
-        ?? (state.stores.length === 1 ? state.stores[0] : null);
-      if (!store) return empty(host, 'stores', go);
-      return mountCheckout(host, {
-        store, clock, navigate: route => go(route === 'places' ? 'stores' : route),
-        cardLabel(id) {
-          const card = state.profile.cards.find(card => card.cardId === id);
-          return catalog(clock.now()).products.find(product => product.productId === card?.productId)?.label;
+      let current = { state, revision };
+      // Save shopper data from this screen and keep the route's view of it current.
+      const save = async change => {
+        const next = change(current.state);
+        current = { state: next, revision: await repository.change(activeShopper, current.revision, next) };
+        return next;
+      };
+      // A store picked on the Saved stores screen is shown as chosen, so no detection starts.
+      const explicit = pendingSelection;
+      pendingSelection = null;
+      const detection = createDetection({
+        provider: services.adapters.geolocation,
+        lookup: position => (services.adapters.lookup ?? nearbyPlaces)(position),
+        remembered: () => current.state.stores,
+        saved: () => current.state.stores,
+        lookupAllowed: () => readLookup(storage, key),
+        allowLookup: () => writeLookup(storage, key, true),
+        online,
+        initialStore: explicit ?? fallbackStore(state, storage.getItem(storeKey())),
+        initialReason: explicit ? 'manual' : null,
+        // The fix reaches shopper data only here, when the shopper asks to remember a place.
+        remember: async (store, fix) => {
+          const record = validateRecord('Store', { ...withoutLocation(store),
+            coordinates: fix ? { latitude: fix.latitude, longitude: fix.longitude } : null });
+          await save(whole => withSavedStore(whole, record));
+          return record;
         },
-        calculators: {
-          pick(cents) {
-            return evaluateCheckout(state, store, clock.now(), cents,
-              { timezone, ...services.adapters.tripPreferences?.(state) });
-          },
-        },
-        adapters: {
-          online: () => view.navigator.onLine,
-          record: services.adapters.recordPayment && (result => services.adapters.recordPayment({ ...result, store, shopperId: activeShopper, navigate: go })),
+      });
+      // A payment is recorded against a saved store, so history can show it and list its offers.
+      const record = async (result, store) => {
+        try {
+          if (!current.state.stores.some(item => item.storeId === store.storeId)) {
+            await save(whole => withSavedStore(whole, withoutLocation(store)));
+          }
+        } catch { /* History still receives the store and the pick. */ }
+        await services.adapters.recordPayment({ ...result, store, shopperId: activeShopper, navigate: go });
+      };
+      return mountHere(host, {
+        detection, autoStart: !explicit, navigate: go,
+        renderPick(host, { store, note, tools, heading, changeStore }) {
+          detectedMerchant = detection.state.source === 'lookup' ? { merchantId: store.merchantId, label: store.label } : null;
+          return mountCheckout(host, {
+            store, note, tools, heading, changeStore, clock, changeLabel: 'Not this store?',
+            navigate: route => go(route === 'places' ? 'stores' : route),
+            cardLabel(id) {
+              const card = current.state.profile.cards.find(card => card.cardId === id);
+              return catalog(clock.now()).products.find(product => product.productId === card?.productId)?.label;
+            },
+            calculators: {
+              pick(cents) {
+                return evaluateCheckout(current.state, store, clock.now(), cents,
+                  { timezone, ...services.adapters.tripPreferences?.(current.state) });
+              },
+            },
+            adapters: { online, record: services.adapters.recordPayment && (result => record(result, store)) },
+          });
         },
       });
     });
@@ -135,13 +183,15 @@ export async function startCore(root, features = [], { clock = { now: () => new 
     routes.stores = (host, { navigate }) => mountPlaces(host, {
       ...services, adapters: {
         selectStore(branch) {
+          pendingSelection = branch;
           storage.setItem(storeKey(), branch.storeId);
           navigate('checkout');
         },
       },
     });
     routes.arrival = host => mountArrival(host, services);
-    routes.data = host => mountData(host, services);
+    routes.data = host => mountData(host, { shopperId, repository,
+      adapters: { getLookup: () => readLookup(storage, key), setLookup: value => writeLookup(storage, key, value) } });
     for (const feature of features) feature({ routes, navigation, services, storage, rootKey: key });
     disposeShell = mountShell(shell, { initialRoute, routes, services, navigation });
   }
