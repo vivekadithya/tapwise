@@ -40,7 +40,7 @@ T26 revised the visit to automatic store detection. The saved-store flow built b
 - Needs: T01
 - Owns: src/wallet/
 - Stack: HTML, CSS, browser ES modules, Playwright
-- Build: Build the isolated setup and edit screen using injected catalog and store fixtures. Select shopper, products, ownership or authorization, Apple Pay presence, physical carry, optional default and point values. Show the device reminder privacy setting. Let a user update dated counters and correct setup later.
+- Build: Build the isolated setup and edit screen using injected catalog and store fixtures. Select shopper, products, ownership or authorization, Apple Pay presence, physical carry, optional default and point values. Show the device reminder privacy setting. Let a user update dated counters and correct setup later. Show saved cards as editable rows, use a card-specific sheet for methods and ownership, and add searchable selection from the supported catalog. Support a manually shared partner card without implying bank linkage. Preserve legacy records, advanced settings and independent shopper data.
 - Pass: Two profiles can use different methods and valuations. Removing or disabling a card invalidates its pick. No default required. Re-entering the screen preserves selections. Keyboard navigation and validation work at 375px.
 - Test: `node --test tests/T04/*.test.mjs`
 

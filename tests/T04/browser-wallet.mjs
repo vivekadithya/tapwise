@@ -42,19 +42,43 @@ export async function run(root) {
     let signal;
     const savedAgain = new Promise(resolve => { signal = resolve; });
     const edit = mount(root, { repository, shopperId: 'three', clock, catalog, adapters: { walletSaved: signal } });
-    const apple = (await label('Available in Apple Pay')).querySelector('input');
-    const physical = (await label('Carry the physical card')).querySelector('input');
-    if (!root.textContent.includes('This is a starting setting for cards you add. It does not filter or change cards already saved.')) throw new Error('New card setting needs a clear explanation.');
-    (await button('Physical')).click();
-    if (!apple.checked || physical.checked) throw new Error('New card settings changed an existing card.');
+    (await button('+ Add card')); // Wait for the existing-wallet view.
+    root.querySelector('[data-product="amex-everyday"]').click();
+    const dialog = root.querySelector('dialog');
+    if (!dialog.open) throw new Error('A saved card must open its editor.');
+    const field = text => [...dialog.querySelectorAll('label')].find(node => node.textContent.startsWith(text))?.querySelector('input');
+    const apple = field('Available in Apple Pay');
+    const physical = field('Carry the physical card');
     physical.click();
     if (!apple.checked || !physical.checked) throw new Error('Adding physical availability changed Apple Pay.');
     physical.click();
     if (!apple.checked || physical.checked) throw new Error('Removing physical availability changed Apple Pay.');
-    (await button('Save changes')).click();
+    (await button('Save card')).click();
     await savedAgain;
     const methods = (await repository.read('three')).state.profile.cards[0].methods;
     if (methods.length !== 1 || methods[0] !== 'applePay') throw new Error('Apple Pay-only card did not persist.');
     edit();
+
+    let savedShared;
+    const sharedSignal = new Promise(resolve => { savedShared = resolve; });
+    const wallet = mount(root, { repository, shopperId: 'three', clock, catalog, adapters: { walletSaved: savedShared } });
+    (await button('+ Add card')).click();
+    const picker = root.querySelector('dialog');
+    const search = picker.querySelector('input[type=search]');
+    search.value = 'Sapphire';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const choices = [...picker.querySelectorAll('.wallet-catalog-option')];
+    if (choices.length !== 1 || choices[0].textContent !== 'Chase Sapphire Preferred') throw new Error('Card search did not filter supported products.');
+    choices[0].click();
+    const owner = [...picker.querySelectorAll('label')].find(node => node.textContent.startsWith('Ownership')).querySelector('select');
+    owner.value = 'shared';
+    const selectedApple = [...picker.querySelectorAll('label')].find(node => node.textContent.startsWith('Available in Apple Pay')).querySelector('input');
+    const selectedPhysical = [...picker.querySelectorAll('label')].find(node => node.textContent.startsWith('Carry the physical card')).querySelector('input');
+    if (!selectedApple.checked || selectedPhysical.checked) throw new Error('New card should start with Apple Pay only.');
+    (await button('Save card')).click();
+    await sharedSignal;
+    const cards = (await repository.read('three')).state.profile.cards;
+    if (!cards.some(card => card.productId === 'chase-sapphire-preferred' && card.ownership === 'shared' && card.methods.join() === 'applePay')) throw new Error('Shared Apple Pay-only card did not persist.');
+    wallet();
   } finally { await repository.deleteAll(); }
 }

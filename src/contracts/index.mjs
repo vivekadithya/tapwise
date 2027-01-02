@@ -62,7 +62,7 @@ export function validateRecord(type, record) {
  for (const field of instants) if (Object.hasOwn(record,field) && record[field] !== null && !validDate(record[field],field === 'startDate' || field === 'endDate')) throw new TypeError(`${type}.${field}: invalid date`);
  if (type === 'Profile') for (const card of record.cards) validateRecord('Card',card);
  if (type === 'Card') {
-  if (!['owner','authorized'].includes(record.ownership)) throw new TypeError('Card.ownership: invalid');
+  if (!['owner','authorized','shared'].includes(record.ownership)) throw new TypeError('Card.ownership: invalid');
   if (record.methods.some(m=>!['applePay','physical'].includes(m))) throw new TypeError('Card.methods: invalid');
   if (Object.values(record.valuations).some(v=>!Number.isSafeInteger(v) || v < 0)) throw new TypeError('Card.valuations: expected integer millionths');
  }

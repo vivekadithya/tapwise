@@ -34,3 +34,53 @@
 .wallet .wallet-footer button:disabled { background: var(--raised); color: var(--quiet); cursor: default; }
 .wallet-footer small, .wallet form > small { display: block; margin: 8px 0 2px; font-size: 12px; color: var(--quiet); }
 @media (max-width: 365px) { .wallet .product { gap: 9px; padding: 11px 9px; } }
+
+/* Saved cards and card picker */
+.wallet-list { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.wallet-card-row {
+  display: flex; align-items: center; gap: 14px; min-width: 0;
+  padding: 13px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface);
+}
+.wallet-card-row img, .wallet-catalog-option img {
+  flex: 0 0 auto; width: 64px; height: 41px; object-fit: cover; border-radius: 6px;
+}
+.wallet-card-row > div, .wallet-catalog-option > div { min-width: 0; }
+.wallet-card-row strong, .wallet-card-row small, .wallet-catalog-option strong, .wallet-catalog-option small { display: block; }
+.wallet-card-row strong, .wallet-catalog-option strong { font-size: 15px; line-height: 1.3; }
+.wallet-card-row small, .wallet-catalog-option small { margin-top: 3px; color: var(--quiet); font-size: 12px; line-height: 1.4; }
+.wallet-add-button {
+  width: 100%; min-height: 50px; padding: 12px 16px; border: 1px dashed #596475;
+  border-radius: 16px; background: transparent; color: var(--mint); font: inherit; font-weight: 700; cursor: pointer;
+}
+.wallet-add-button:hover { background: var(--surface); }
+.wallet-sheet {
+  box-sizing: border-box; position: fixed; inset: auto 0 0; margin: 0 auto;
+  width: min(100%, 560px); max-width: 100%; max-height: min(90vh, 90dvh); padding: 0;
+  border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0;
+  background: var(--page); color: var(--ink); box-shadow: 0 -12px 50px #0008; overflow: hidden;
+}
+.wallet-sheet::backdrop { background: #000a; }
+.wallet-sheet[open] { display: flex; flex-direction: column; }
+.wallet-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 20px 12px; }
+.wallet-sheet-header h2, .wallet-sheet-header h3 { margin: 0; line-height: 1.2; }
+.wallet-sheet-header button { flex: 0 0 auto; min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); color: var(--ink); font: inherit; cursor: pointer; }
+.wallet-sheet-body { min-height: 0; padding: 0 20px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.wallet-sheet-actions { display: flex; gap: 10px; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.wallet-sheet-actions button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: var(--mint); color: #09281d; font: inherit; font-weight: 700; cursor: pointer; }
+.wallet-sheet-actions .wallet-remove-button { background: var(--raised); color: #ffaaaa; }
+.wallet-sheet-body > details > summary { display: none; }
+.wallet-sheet-body label:has(select) select { display: block; width: 100%; margin-top: 8px; }
+.wallet-row-arrow { color: var(--quiet); font-size: 22px; }
+.wallet-catalog-search { box-sizing: border-box; width: 100%; min-height: 48px; margin: 8px 0 14px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.wallet-catalog-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wallet-catalog-option { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.wallet-catalog-option[aria-pressed=true], .wallet-catalog-option[aria-selected=true] { border-color: var(--mint); background: #162c29; }
+.wallet-owner-hint { margin: 8px 0; color: var(--quiet); font-size: 13px; line-height: 1.45; }
+.wallet-add-button:focus-visible, .wallet-sheet :focus-visible, .wallet-card-row :focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+@media (max-width: 365px) {
+  .wallet-card-row, .wallet-catalog-option { gap: 9px; padding: 10px; }
+  .wallet-card-row img, .wallet-catalog-option img { width: 54px; height: 35px; }
+  .wallet-sheet-header { padding-inline: 16px; }
+  .wallet-sheet-body { padding-inline: 16px; }
+  .wallet-sheet-actions { padding-inline: 16px; }
+}

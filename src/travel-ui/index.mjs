@@ -131,7 +131,7 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
       make('h2', goal.propertyName, item);
       make('p', `${programLabel[goal.program] ?? goal.program} · ${goal.startDate} to ${goal.endDate} · ${goal.guests} guests`, item);
       const account = cards().find(card => card.cardId === goal.fundingAccountId);
-      make('p', account ? `Funding account: ${account.label} (${account.ownership === 'owner' ? 'owned' : 'authorized user'})` : 'Choose a funding account.', item);
+      make('p', account ? `Funding account: ${account.label} (${account.ownership === 'owner' ? 'owned' : account.ownership === 'shared' ? 'shared card' : 'authorized user'})` : 'Choose a funding account.', item);
       if (goal.awardQuote) {
         make('p', `${fmt.format(goal.awardQuote.points)} award points · ${dollars(goal.awardQuote.taxesFeesCents)} fees · Checked ${goal.awardQuote.checkedAt.slice(0,10)}`, item);
         const balance = goal.balances.find(row => row.accountId === goal.fundingAccountId);
@@ -222,7 +222,7 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters })
     optional('Balances & transfer terms', Boolean(goal?.fundingAccountId));
     const funding = make('select', null, make('label', 'Funding account for this shopper', group));
     make('option', 'Select an account', funding).value = '';
-    for (const card of cardOptions) make('option', card.label + (card.ownership === 'authorized' ? ' (authorized user)' : ''), funding).value = card.cardId;
+    for (const card of cardOptions) make('option', card.label + (card.ownership === 'authorized' ? ' (authorized user)' : card.ownership === 'shared' ? ' (shared card)' : ''), funding).value = card.cardId;
     funding.value = goal?.fundingAccountId ?? '';
     const balance = goal?.balances.find(row => row.accountId === funding.value);
     const sourcePoints = field('Source points available', 'text', balance?.sourcePoints);

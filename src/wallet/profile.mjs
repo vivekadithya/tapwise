@@ -10,7 +10,7 @@
 
 const VERSION = 1;
 
-const OWNERSHIPS = new Set(['owner', 'authorized']);
+const OWNERSHIPS = new Set(['owner', 'authorized', 'shared']);
 const METHODS = new Set(['applePay', 'physical']);
 
 // Decimal cents-per-point: digits with an optional fraction of 1–4 places.
@@ -76,7 +76,7 @@ function normalizeCard(card, index, shopperId, seenIds, defaults) {
   const productId = requireNonEmptyString(card.productId, `${field}.productId`);
 
   if (!OWNERSHIPS.has(card.ownership)) {
-    fail('type', `${field}.ownership: must be 'owner' or 'authorized'`);
+    fail('type', `${field}.ownership: must be 'owner', 'authorized' or 'shared'`);
   }
   const ownership = card.ownership;
 
