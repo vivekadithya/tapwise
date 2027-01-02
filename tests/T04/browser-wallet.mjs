@@ -44,6 +44,9 @@ export async function run(root) {
     const edit = mount(root, { repository, shopperId: 'three', clock, catalog, adapters: { walletSaved: signal } });
     const apple = (await label('Available in Apple Pay')).querySelector('input');
     const physical = (await label('Carry the physical card')).querySelector('input');
+    if (!root.textContent.includes('This is a starting setting for cards you add. It does not filter or change cards already saved.')) throw new Error('New card setting needs a clear explanation.');
+    (await button('Physical')).click();
+    if (!apple.checked || physical.checked) throw new Error('New card settings changed an existing card.');
     physical.click();
     if (!apple.checked || !physical.checked) throw new Error('Adding physical availability changed Apple Pay.');
     physical.click();

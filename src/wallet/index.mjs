@@ -201,8 +201,7 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters = 
     const profile = snapshot.state.profile;
     onboarding = !profile?.cards.length;
     title.textContent = onboarding ? 'Choose your cards' : 'Your cards';
-    add('p', onboarding ? 'Tap the cards you use. We’ll fill in the rewards.' : 'Tap a card to add or remove it.', form).className = 'wallet-intro';
-    if (!onboarding) add('small', 'New cards', form);
+    add('p', onboarding ? 'Tap the cards you use. We’ll fill in the rewards.' : 'Checked cards are in your wallet. Each card shows how you can pay. Change a card’s payment methods under Card details & preferences.', form).className = 'wallet-intro';
     for (const [key,label] of [['applePay','Apple Pay'],['physical','Physical'],['both','Both']]) {
       const option = button(label, methods);
       option.setAttribute('aria-pressed', String(key === method));
@@ -212,7 +211,17 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters = 
         for (const row of rows) row.setMethod(key);
       });
     }
-    form.append(methods, cardList);
+    if (onboarding) {
+      add('p', 'Choose how you usually pay with these cards. You can change each card later.', form).className = 'wallet-intro';
+      form.append(methods);
+    } else {
+      const newCardSettings = add('details', '', form);
+      newCardSettings.className = 'new-card-settings';
+      add('summary', 'Payment method for new cards', newCardSettings);
+      add('p', 'This is a starting setting for cards you add. It does not filter or change cards already saved.', newCardSettings);
+      newCardSettings.append(methods);
+    }
+    form.append(cardList);
     add('summary', 'Card details & preferences', settings);
     settings.append(customization);
     const values = add('details', '', settings);
