@@ -35,5 +35,23 @@ export async function run(root) {
     if ((await label('Available in Apple Pay')).querySelector('input').checked) throw new Error('Shopper payment settings leaked.');
     if ((await repository.read('two')).state.profile.cards[0].methods[0] !== 'applePay') throw new Error('Second shopper save failed.');
     dispose();
+
+    // Editing an existing card must preserve Apple Pay when physical availability changes.
+    const third = await enter('three', 'Available in Apple Pay');
+    third();
+    let signal;
+    const savedAgain = new Promise(resolve => { signal = resolve; });
+    const edit = mount(root, { repository, shopperId: 'three', clock, catalog, adapters: { walletSaved: signal } });
+    const apple = (await label('Available in Apple Pay')).querySelector('input');
+    const physical = (await label('Carry the physical card')).querySelector('input');
+    physical.click();
+    if (!apple.checked || !physical.checked) throw new Error('Adding physical availability changed Apple Pay.');
+    physical.click();
+    if (!apple.checked || physical.checked) throw new Error('Removing physical availability changed Apple Pay.');
+    (await button('Save changes')).click();
+    await savedAgain;
+    const methods = (await repository.read('three')).state.profile.cards[0].methods;
+    if (methods.length !== 1 || methods[0] !== 'applePay') throw new Error('Apple Pay-only card did not persist.');
+    edit();
   } finally { await repository.deleteAll(); }
 }

@@ -43,7 +43,7 @@ export function mount(root, { repository, shopperId, clock, catalog, adapters = 
     const label = add('label', labelText, parent);
     const field = add('input', '', label);
     field.type = type;
-    if (type === 'checkbox') field.checked = value;
+    if (type === 'checkbox') { label.classList.add('wallet-check'); field.checked = value; }
     else field.value = value;
     return field;
   }

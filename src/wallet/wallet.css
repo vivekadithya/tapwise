@@ -19,7 +19,8 @@
 .product[aria-pressed=true] small { color: var(--mint); }
 .wallet details { margin-block: 9px; font-size: 14px; }
 .wallet details > label { display: block; margin-block: 12px; }
-.wallet details input[type=checkbox] { float: right; margin: 0; }
+.wallet details > label.wallet-check { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-block: 4px; }
+.wallet details input[type=checkbox] { flex: 0 0 20px; margin: 0; padding: 0; }
 .wallet details summary { padding: 13px 0; cursor: pointer; color: var(--quiet); font-weight: 550; }
 .wallet details details { border-top: 1px solid var(--line); }
 .wallet details p { margin: 6px 0; color: var(--quiet); }
