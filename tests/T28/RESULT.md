@@ -12,3 +12,9 @@
 - Consent, connectivity and the shopper-facing messages are decided outside this module, as the work order requires.
 - Planning probes, not tests, found two service facts. The main instance answers 406 to a generic client name but serves browsers and named clients. Browser requests are allowed by the service's CORS headers.
 - Reviewer disposition: pending user review.
+
+## Overture Bay Area release handoff
+
+- Route: primary Codex session, direct implementation and review. Public Places extract, version 2026-12-16.0, is generated into on-demand tiles by the Pages workflow; the service worker does not precache the tiles. Map credits and licenses accompany the build.
+- Evidence: `npm test`: 182 passed; `npm run test:browser`: all 20 phone-width browser modules passed; `python3 plan.py`: 35 validated orders. Static build and Rakuten publication guard passed. The built-app synthetic outside-region test passed for OpenStreetMap fallback. A local built-app browser test with real public index data and simulated GPS near Deccan Morsels displayed it first among nearby choices and showed a card after selection.
+- Limits: points data is a fixed dated snapshot, not real-time; GPS and nearby businesses can make a choice necessary. No locked-phone arrival or physical-device verification. The rectangle covers the Bay Area and adjacent areas, not all of California. Fallback occurs on missing coverage, unavailable tiles, or no supported places; a missing business among other supported results may still be missed.

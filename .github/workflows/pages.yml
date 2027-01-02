@@ -41,6 +41,12 @@ jobs:
         env:
           TAPWISE_BUILD_DIR: dist
 
+      # Generated after the app build so the service worker does not precache the index.
+      - name: Generate Bay Area place index
+        run: |
+          python3 -m pip install 'duckdb==2.0.1'
+          python3 tools/overture_tiles.py data/overture/bay-area-2026-12-16.parquet dist/overture
+
       # The snapshot is written after the build, so it is not a build asset and the service worker
       # never precaches it. Live offer data stays on Firebat; see docs/rakuten-release.md.
       - name: Publish the offer snapshot (demo offers only)

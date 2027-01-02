@@ -93,7 +93,7 @@ try {
   assert.deepEqual([...sent.keys()], ['data'], 'Only the query travels with the request');
   assert.ok(sent.get('data').includes('around:200,40.00000,-100.00000'), 'Coordinates are rounded to about one meter');
   assert.ok(!request.url.includes('-100'), 'The position is not in the URL');
-  await page.getByText('You are here · OpenStreetMap').waitFor();
+  await page.getByText('You are here · Map data').waitFor();
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('40.0')), false, 'No position is written to local storage');
 
   for (const width of [375, 430]) {

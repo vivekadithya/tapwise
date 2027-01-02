@@ -6,7 +6,7 @@ import { mount as mountWallet } from '../../wallet/index.mjs';
 import { mount as mountPlaces } from '../../places/index.mjs';
 import { mount as mountCheckout } from '../../checkout/index.mjs';
 import { mount as mountArrival } from '../../snapshot/index.mjs';
-import { nearbyPlaces } from '../../detect/osm/index.mjs';
+import { nearbyPlaces } from '../../detect/overture/index.mjs';
 import { validateRecord } from '../../contracts/index.mjs';
 import { createDetection } from '../../here/controller.mjs';
 import { mount as mountHere } from '../../here/index.mjs';

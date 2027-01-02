@@ -85,7 +85,7 @@ export async function run(root) {
     if (document.querySelector('.checkout-pick h2')?.textContent !== 'Amex EveryDay') throw new Error('The pick did not follow the detected store');
     if (world.lookups !== 1 || world.sent?.accuracy !== 10) throw new Error('Exactly one lookup must carry the fix');
     if (storage.data.get('tapwise.household.lookup') !== 'allowed') throw new Error('Consent was not remembered for this installation');
-    if (!document.body.textContent.includes('You are here · OpenStreetMap')) throw new Error('The source must be shown under the store');
+    if (!document.body.textContent.includes('You are here · Map data')) throw new Error('The source must be shown under the store');
     if (!document.querySelector('.checkout-estimate')?.textContent.includes('Estimated per $1')) throw new Error('An unknown amount must give a per-dollar estimate');
     if (!document.body.textContent.includes('Check that the store takes this card and payment method')) throw new Error('Unknown acceptance needs one caution');
     if ((document.body.textContent.match(/Confirm this payment method/g) ?? []).length) throw new Error('The two old acceptance cautions must be merged');
@@ -134,7 +134,7 @@ export async function run(root) {
     await until('CVS Pharmacy');
     await waitFor(() => heading() === 'CVS Pharmacy', 'the pharmacy title');
     if (world.lookups !== 2) throw new Error('An unfamiliar position needs one lookup');
-    if (!document.body.textContent.includes('You are here · OpenStreetMap') && !document.body.textContent.includes('m away · OpenStreetMap')) {
+    if (!document.body.textContent.includes('You are here · Map data') && !document.body.textContent.includes('m away · Map data')) {
       throw new Error('The pharmacy must be shown as detected, not remembered');
     }
     await click('Record this payment');

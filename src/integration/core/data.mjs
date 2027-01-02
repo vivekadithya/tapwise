@@ -16,8 +16,11 @@ export function mountData(root, { repository, shopperId, adapters = {} }) {
   const lookupLabel = make('label', null, panel);
   const lookupBox = make('input', null, lookupLabel);
   lookupBox.type = 'checkbox';
-  lookupLabel.append(' Online store lookup (OpenStreetMap)');
-  make('p', 'When enabled, and no remembered place matches, TapWise sends your current coordinates to OpenStreetMap (overpass-api.de) to identify nearby stores. TapWise keeps nothing.', panel);
+  lookupLabel.append(' Online store lookup (Overture Maps and OpenStreetMap)');
+  make('p', 'TapWise loads nearby Overture Maps tiles from this site, revealing your approximate area to the host. When needed, it sends rounded coordinates to OpenStreetMap (overpass-api.de).', panel);
+  const attribution = make('p', 'Place data: Overture Maps Foundation and contributors; © OpenStreetMap contributors. ', panel);
+  const credits = make('a', 'Sources and licenses', attribution);
+  credits.href = new URL('../../../overture-credits.html', import.meta.url).href;
   lookupBox.checked = adapters.getLookup?.() === true;
   lookupBox.addEventListener('change', () => adapters.setLookup?.(lookupBox.checked));
   const exportButton = make('button', 'Export shopper backup', panel);

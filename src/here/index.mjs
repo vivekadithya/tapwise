@@ -16,7 +16,7 @@ const COPY = Object.freeze({
   },
   consent: {
     title: 'Look up nearby stores online?',
-    body: 'For unfamiliar stores, TapWise sends your coordinates to OpenStreetMap (overpass-api.de). You can turn this off in More → Local data.',
+    body: 'For unfamiliar stores, TapWise loads nearby Overture Maps data from this site. If needed, it sends rounded coordinates to OpenStreetMap (overpass-api.de). The requested map tile also indicates your approximate area to this site. Turn this off in More → Local data.',
     action: 'Look up online',
   },
 });

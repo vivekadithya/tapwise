@@ -66,7 +66,7 @@ test('a match from the lookup becomes the store without a tap, and the fix stays
   assert.equal(detection.state.source, 'lookup');
   assert.equal(detection.state.reason, 'inside');
   assert.equal(calls.lookups, 1);
-  assert.equal(sourceNote(detection.state), 'You are here · OpenStreetMap');
+  assert.equal(sourceNote(detection.state), 'You are here · Map data');
   assert.deepEqual(seen.at(-1), 'ready');
   assert.ok(seen.includes('locating'), 'The screen hears that a read began');
   const serialized = JSON.stringify(detection.state);

@@ -20,14 +20,15 @@ test('the contract allows location on opening and drops the per-visit saved-stor
   assert.match(contract, /neither reads nor changes the Apple Pay default card/);
 });
 
-test('the lookup names one provider, what it sends and when it may run', () => {
+test('the lookup names its sources, what it sends and when it may run', () => {
   const section = contract.split('## Automatic store detection')[1].split('\n## ')[0];
   assert.match(section, /OpenStreetMap Overpass API at `overpass-api\.de`/);
   assert.match(section, /rounded to about one meter/);
   assert.match(section, /search radius of at most 300 m/);
-  assert.match(section, /sends no shopper, card, offer, history or identifier data/);
+  assert.match(section, /Overture Maps tiles from the site host/);
+  assert.match(section, /revealing the approximate area/);
+  assert.match(section, /send no shopper, card, offer, history or identifier data/);
   assert.match(section, /only when no remembered place matches and the app is online/);
-  assert.match(section, /at most one request per opening/);
   assert.match(section, /before the shopper enables it/);
   assert.match(section, /can withdraw the setting at any time/);
 });

@@ -24,9 +24,9 @@ export function sourceNote({ source, reason, place }) {
   if (source === 'remembered' && reason === 'remembered') return 'Remembered place';
   if (source === 'manual' || (source === 'saved' && reason === 'manual')) return 'Chosen by you';
   if (source === 'saved') return 'Last used';
-  if (place && reason === 'inside') return 'You are here · OpenStreetMap';
-  if (place && Number.isFinite(place.distance)) return `About ${Math.max(1, Math.round(place.distance))} m away · OpenStreetMap`;
-  return 'OpenStreetMap';
+  if (place && reason === 'inside') return 'You are here · Map data';
+  if (place && Number.isFinite(place.distance)) return `About ${Math.max(1, Math.round(place.distance))} m away · Map data`;
+  return 'Map data';
 }
 
 /** True when the shopper may confirm the category of this store on this screen.

@@ -103,7 +103,7 @@ export function run(root) {
     await click('Look up online');
     await until('Pick for synthetic-market');
     if (title() !== 'Synthetic Market' || seen.lookups !== 1) throw new Error('A match must show the pick without a tap');
-    if (!document.body.textContent.includes('You are here · OpenStreetMap')) throw new Error('The source must be shown');
+    if (!document.body.textContent.includes('You are here · Map data')) throw new Error('The source must be shown');
     if (document.querySelector('.here-panel')) throw new Error('Nothing is asked once the store is known');
     await click('Not this store?');
     await until('Choose a store');
